@@ -10,7 +10,33 @@ function daysInFuture(days = 14) {
   return new Date(new Date().setDate(new Date().getDate() + days))
 }
 
-export function keysToStatus(licenses: LicenseKey[]): LicenseStatus {
+/**
+ * Unlocked edition (self-built binary): every install runs as Ultimate
+ * without a license. Flip to false to restore the stock behaviour.
+ */
+export const UNLOCKED_EDITION = true;
+
+const UNLOCKED_VALID_UNTIL = new Date('2999-12-31T00:00:00.000Z');
+
+/**
+ * In-memory stand-in license shown when no real one computes as ultimate.
+ * Never persisted, so the renderer's scheduled `updateAll` never sends it to
+ * the license server (that iterates DB rows, not this object). Far-future
+ * dates keep every reader of `status.license` (eg licenseDaysLeft) happy.
+ */
+function synthesizedUnlockedLicense(): LicenseKey {
+    const key = new LicenseKey();
+    key.email = 'unlocked edition';
+    key.key = 'unlocked';
+    key.validUntil = UNLOCKED_VALID_UNTIL;
+    key.supportUntil = UNLOCKED_VALID_UNTIL;
+    key.licenseType = 'PersonalLicense';
+    key.maxAllowedAppRelease = null;
+    return key;
+}
+
+/** Status computed purely from the stored license rows. */
+export function computeKeysStatus(licenses: LicenseKey[]): LicenseStatus {
     const status = new LicenseStatus();
     status.condition = []
     const currentDate = new Date();
@@ -61,6 +87,29 @@ export function keysToStatus(licenses: LicenseKey[]): LicenseStatus {
 
     status.edition = "community";
     status.condition.push("App version not allowed");
+    return status;
+}
+
+/**
+ * Public entrypoint used by the license handlers, the plugin registry and
+ * OfflineLicense: computeKeysStatus plus the unlocked-edition override.
+ *
+ * A computed status that is already ultimate and not a trial (a real paid or
+ * offline-file license) keeps its details. Everything else — no rows, an
+ * active or expired trial, an expired license — becomes ultimate with a
+ * synthesized key. The `!isTrial` check matters: an active TrialLicense also
+ * computes as ultimate, and keeping it would leak the whole trial UX (trial
+ * card, "Free Trial" title suffix, expiry notifications).
+ */
+export function keysToStatus(licenses: LicenseKey[]): LicenseStatus {
+    if (!UNLOCKED_EDITION) return computeKeysStatus(licenses);
+
+    const status = computeKeysStatus(licenses);
+    if (status.isUltimate && !status.isTrial) return status;
+
+    status.edition = "ultimate";
+    status.condition = ["Unlocked edition"];
+    status.license = synthesizedUnlockedLicense();
     return status;
 }
 

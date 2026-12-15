@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { LicenseKey } from "@/common/appdb/models/LicenseKey";
+import { LicenseKey, computeKeysStatus } from "@/common/appdb/models/LicenseKey";
 import { isVersionLessThanOrEqual, parseVersion } from "@/common/version";
 import _ from "lodash";
 import platformInfo from "@/common/platform_info";
@@ -20,7 +20,9 @@ function v(strings: TemplateStringsArray) {
 
 function expectStatus() {
   return expect(
-    LicenseKey.getLicenseStatus().then((s) => _.omit(s, ["license", "fromFile", "filePath"]))
+    LicenseKey.find()
+      .then((licenses) => computeKeysStatus(licenses))
+      .then((s) => _.omit(s, ["license", "fromFile", "filePath"]))
   ).resolves;
 }
 
@@ -198,7 +200,7 @@ describe("License", () => {
           validUntil: "17-Sep-2024",
           maxAllowedAppRelease: null,
         });
-        const status = await LicenseKey.getLicenseStatus();
+        const status = computeKeysStatus(await LicenseKey.find());
         expect(status.isLifetime).toBe(false);
         expect(status.canAccessCloudWorkspaces).toBe(true);
       });
@@ -208,7 +210,7 @@ describe("License", () => {
         currentVersion(ANY_VERSION);
         await LicenseKey.clear();
         await LicenseKey.createTrialLicense(new Date("17-Sep-2024"));
-        const status = await LicenseKey.getLicenseStatus();
+        const status = computeKeysStatus(await LicenseKey.find());
         expect(status.isLifetime).toBe(false);
         expect(status.canAccessCloudWorkspaces).toBe(true);
       });
@@ -221,7 +223,7 @@ describe("License", () => {
           supportUntil: "17-Sep-2024",
           maxAllowedAppRelease: { tagName: ANY_VERSION_TAG },
         });
-        const status = await LicenseKey.getLicenseStatus();
+        const status = computeKeysStatus(await LicenseKey.find());
         expect(status.edition).toBe("ultimate");
         expect(status.isLifetime).toBe(true);
         expect(status.canAccessCloudWorkspaces).toBe(false);
@@ -235,7 +237,7 @@ describe("License", () => {
           supportUntil: "17-Sep-2024",
           maxAllowedAppRelease: null,
         });
-        const status = await LicenseKey.getLicenseStatus();
+        const status = computeKeysStatus(await LicenseKey.find());
         expect(status.edition).toBe("ultimate");
         expect(status.isLifetime).toBe(true);
         expect(status.canAccessCloudWorkspaces).toBe(false);
@@ -249,16 +251,70 @@ describe("License", () => {
           supportUntil: "17-Sep-2024",
           maxAllowedAppRelease: { tagName: ANY_VERSION_TAG },
         });
-        const status = await LicenseKey.getLicenseStatus();
+        const status = computeKeysStatus(await LicenseKey.find());
         // an expired license is not on lifetime terms, and is community anyway
         expect(status.isLifetime).toBe(false);
         expect(status.canAccessCloudWorkspaces).toBe(false);
       });
 
       it("No license - blocked", async () => {
-        const status = await LicenseKey.getLicenseStatus();
+        const status = computeKeysStatus(await LicenseKey.find());
         expect(status.isLifetime).toBe(false);
         expect(status.canAccessCloudWorkspaces).toBe(false);
+      });
+    });
+
+    describe("Unlocked edition override", () => {
+      it("No license rows - forced ultimate with a synthesized key", async () => {
+        await LicenseKey.clear();
+        const status = await LicenseKey.getLicenseStatus();
+        expect(status.edition).toBe("ultimate");
+        expect(status.isTrial).toBe(false);
+        expect(status.condition).toEqual(["Unlocked edition"]);
+        // licenseDaysLeft and friends read status.license without a guard
+        expect(status.license).toBeDefined();
+        expect(status.license?.key).toBe("unlocked");
+      });
+
+      it("Expired trial row - forced ultimate", async () => {
+        currentTime("18-Sep-2024");
+        currentVersion(ANY_VERSION);
+        await LicenseKey.clear();
+        const license = new LicenseKey();
+        license.validUntil = new Date("17-Sep-2024");
+        license.supportUntil = new Date("17-Sep-2024");
+        license.licenseType = "TrialLicense";
+        license.email = "trial_user";
+        license.key = "fake";
+        await license.save();
+
+        const status = await LicenseKey.getLicenseStatus();
+        expect(status.edition).toBe("ultimate");
+        expect(status.isTrial).toBe(false);
+      });
+
+      it("Active trial row - does not leak the trial UX", async () => {
+        currentTime("16-Sep-2024");
+        currentVersion(ANY_VERSION);
+        await LicenseKey.clear();
+        await LicenseKey.createTrialLicense(new Date("17-Sep-2024"));
+
+        const status = await LicenseKey.getLicenseStatus();
+        expect(status.edition).toBe("ultimate");
+        expect(status.isTrial).toBe(false);
+      });
+
+      it("Real active license - kept intact", async () => {
+        currentTime("16-Sep-2024");
+        currentVersion(ANY_VERSION);
+        await createLicense({
+          validUntil: "17-Sep-2024",
+          maxAllowedAppRelease: null,
+        });
+
+        const status = await LicenseKey.getLicenseStatus();
+        expect(status.edition).toBe("ultimate");
+        expect(status.condition).toEqual(["No app version restriction"]);
       });
     });
 
