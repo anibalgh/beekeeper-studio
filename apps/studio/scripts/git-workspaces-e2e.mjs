@@ -1,6 +1,7 @@
-// Git-backed workspaces end-to-end (plan T5.4-T5.7).
+// Git-backed workspaces end-to-end (plan T5.4-T5.7, T6.4).
 // Drives the real app headless: connect SQLite, open a git repo from the
-// sidebar tab, create a script, edit + Ctrl+S (commit), push, delete, close.
+// sidebar tab, create a script, rename a group, edit + Ctrl+S (commit),
+// push, delete, close.
 // The native folder picker is stubbed via the component test seam
 // (`window.__bksTestOpenDirectory`), set from the page before use.
 import { _electron as electron } from 'playwright';
@@ -121,6 +122,20 @@ try {
   await win.waitForTimeout(800);
   results.nestedFileRowVisible = await win.locator('.git-row[title="grp/inside.sql"]').isVisible().catch(() => false);
 
+  // rename the group through its context menu + inline input (T6.4): the
+  // directory move is committed as "Rename group grp → grp2"
+  await win.locator('.git-row', { hasText: 'grp' }).first().dispatchEvent('contextmenu');
+  await win.waitForTimeout(500);
+  await win.getByText('Rename…', { exact: true }).first().dispatchEvent('click');
+  await win.waitForTimeout(300);
+  await win.locator('.git-input-row input').fill('grp2');
+  await win.locator('.git-input-row input').press('Enter');
+  await win.waitForTimeout(1_000);
+  results.groupRenamedOnDisk =
+    fs.existsSync(path.join(REPO, 'grp2', 'inside.sql')) && !fs.existsSync(path.join(REPO, 'grp'));
+  results.commitAfterGroupRename = gitLog().split('\n')[0] ?? '';
+  results.groupRowAfterRename = await win.getByText('grp2', { exact: true }).first().isVisible().catch(() => false);
+
   // open the script in the editor: double-click the row
   await win.locator('.git-row[title="one.sql"]').first().dispatchEvent('dblclick');
   await win.waitForTimeout(1_000);
@@ -150,12 +165,12 @@ try {
   results.commitAfterDelete = gitLog().split('\n')[0] ?? '';
   results.fileGone = !fs.existsSync(path.join(REPO, 'one.sql'));
 
-  await win.locator('.git-row[title="grp/inside.sql"]').first().dispatchEvent('contextmenu');
+  await win.locator('.git-row[title="grp2/inside.sql"]').first().dispatchEvent('contextmenu');
   await win.waitForTimeout(500);
   await win.getByText('Delete', { exact: true }).first().dispatchEvent('click');
   await win.waitForTimeout(1_000);
   results.commitAfterNestedDelete = gitLog().split('\n')[0] ?? '';
-  results.nestedFileGone = !fs.existsSync(path.join(REPO, 'grp', 'inside.sql'));
+  results.nestedFileGone = !fs.existsSync(path.join(REPO, 'grp2', 'inside.sql'));
 
   // close the repository
   await hoverHeading(win);

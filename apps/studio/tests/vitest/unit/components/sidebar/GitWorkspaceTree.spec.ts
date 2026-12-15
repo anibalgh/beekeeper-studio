@@ -193,6 +193,7 @@ describe("GitWorkspaceTree.vue", () => {
         }
         if (handler === "gitWorkspace/createFile") return { commit: "abc1234" };
         if (handler === "gitWorkspace/renameFile") return { commit: "def5678" };
+        if (handler === "gitWorkspace/renameGroup") return { commit: "mno7890" };
         if (handler === "gitWorkspace/deleteFile") return { commit: "ghi9012" };
         if (handler === "gitWorkspace/writeFile") return { commit: "jkl3456" };
         if (handler === "gitWorkspace/listDir") return EMPTY_TREE;
@@ -232,6 +233,47 @@ describe("GitWorkspaceTree.vue", () => {
         from: "old.sql",
         to: "new.sql",
       });
+    });
+
+    it("renames a group through the inline input", async () => {
+      const wrapper = await openTree();
+      wrapper.vm.startRenameGroup("scripts");
+      wrapper.vm.inputValue = "queries";
+      await wrapper.vm.commitInput();
+      await Vue.nextTick();
+
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/renameGroup", {
+        repoPath: "/tmp/repo",
+        from: "scripts",
+        to: "queries",
+      });
+    });
+
+    it("relocates local tree state after a group rename", async () => {
+      const wrapper = await openTree();
+      wrapper.vm.expandedDirs = ["scripts", "scripts/sub", "other"];
+      wrapper.vm.selectedFile = "scripts/one.sql";
+      wrapper.vm.dirListings = { scripts: { groups: [], files: [] } };
+      wrapper.vm.relocateSubtreeState("scripts", "queries");
+
+      expect(wrapper.vm.expandedDirs).toEqual(["queries", "queries/sub", "other"]);
+      expect(wrapper.vm.selectedFile).toBe("queries/one.sql");
+      expect(Object.keys(wrapper.vm.dirListings)).toEqual(["queries"]);
+    });
+
+    it("group context menu offers rename", async () => {
+      const wrapper = await openTree();
+      wrapper.vm.groupMenu({} as MouseEvent, {
+        key: "group:scripts",
+        kind: "group",
+        depth: 0,
+        name: "scripts",
+        relPath: "scripts",
+        expanded: false,
+      } as any);
+
+      const options = openMenu.mock.calls[0][0].options;
+      expect(options.map((o: any) => o.name)).toContain("Rename…");
     });
 
     it("deletes a file", async () => {

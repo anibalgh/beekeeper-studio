@@ -115,6 +115,44 @@ describe("GitWorkspaceService", () => {
       await expect(svc.renameFile("src-a.txt", "src-b.txt")).rejects.toThrow(GitError);
     });
 
+    it("renameGroup moves a directory and commits tracked files", async () => {
+      await svc.writeFile("scripts/one.sql", "select 1;");
+      const result = await svc.renameGroup("scripts", "queries");
+      expect(result.commit).toBeTruthy();
+      expect(fs.existsSync(path.join(repoDir, "scripts"))).toBe(false);
+      expect(fs.readFileSync(path.join(repoDir, "queries/one.sql"), "utf8")).toBe("select 1;");
+      const log = git(repoDir, "log", "--format=%s");
+      expect(log).toContain("Rename group scripts → queries");
+    });
+
+    it("renameGroup moves an empty untracked group without committing", async () => {
+      fs.mkdirSync(path.join(repoDir, "empty-group"));
+      const result = await svc.renameGroup("empty-group", "renamed-group");
+      expect(result.commit).toBeNull();
+      expect(fs.existsSync(path.join(repoDir, "renamed-group"))).toBe(true);
+      expect(fs.existsSync(path.join(repoDir, "empty-group"))).toBe(false);
+    });
+
+    it("renameGroup leaves untracked files untracked", async () => {
+      fs.mkdirSync(path.join(repoDir, "loose"));
+      fs.writeFileSync(path.join(repoDir, "loose/untracked.sql"), "select 1;");
+      const result = await svc.renameGroup("loose", "renamed");
+      expect(result.commit).toBeNull();
+      expect(fs.readFileSync(path.join(repoDir, "renamed/untracked.sql"), "utf8")).toBe("select 1;");
+      const status = git(repoDir, "status", "--porcelain");
+      expect(status).toContain("?? renamed/");
+    });
+
+    it("renameGroup refuses a missing source", async () => {
+      await expect(svc.renameGroup("nope", "other")).rejects.toThrow(GitError);
+    });
+
+    it("renameGroup refuses to clobber an existing target", async () => {
+      fs.mkdirSync(path.join(repoDir, "group-a"));
+      fs.mkdirSync(path.join(repoDir, "group-b"));
+      await expect(svc.renameGroup("group-a", "group-b")).rejects.toThrow(GitError);
+    });
+
     it("readFile returns text content", async () => {
       await svc.writeFile("read-me.txt", "hola");
       expect(await svc.readFile("read-me.txt")).toBe("hola");

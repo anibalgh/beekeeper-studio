@@ -27,6 +27,7 @@ export interface IGitWorkspaceHandlers {
   "gitWorkspace/writeFile": ({ repoPath, relPath, content, message }: { repoPath: string, relPath: string, content: string, message?: string }) => Promise<GitCommitResult>,
   "gitWorkspace/deleteFile": ({ repoPath, relPath, message }: { repoPath: string, relPath: string, message?: string }) => Promise<GitCommitResult>,
   "gitWorkspace/renameFile": ({ repoPath, from, to, message }: { repoPath: string, from: string, to: string, message?: string }) => Promise<GitCommitResult>,
+  "gitWorkspace/renameGroup": ({ repoPath, from, to, message }: { repoPath: string, from: string, to: string, message?: string }) => Promise<GitCommitResult>,
   "gitWorkspace/status": ({ repoPath }: { repoPath: string }) => Promise<GitStatus>,
   "gitWorkspace/push": ({ repoPath }: { repoPath: string }) => Promise<{ ok: boolean, error?: string }>,
 }
@@ -82,6 +83,9 @@ export const GitWorkspaceHandlers: IGitWorkspaceHandlers = {
 
   "gitWorkspace/renameFile": async ({ repoPath, from, to, message }) => {
     return serviceFor(repoPath).renameFile(from, to, message);
+  },
+  "gitWorkspace/renameGroup": async ({ repoPath, from, to, message }) => {
+    return serviceFor(repoPath).renameGroup(from, to, message);
   },
 
   "gitWorkspace/status": async ({ repoPath }) => {

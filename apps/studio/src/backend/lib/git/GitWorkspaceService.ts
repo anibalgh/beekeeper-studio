@@ -329,6 +329,35 @@ export class GitWorkspaceService {
     });
   }
 
+  /** Rename/move a group (directory) within the repo and commit tracked changes.
+   * Git tracks files, not directories, so an empty/untracked group rename is a
+   * plain filesystem move with no commit. */
+  renameGroup(from: string, to: string, message?: string): Promise<GitCommitResult> {
+    return this.enqueue(async () => {
+      const fromAbs = this.resolveRel(from);
+      const toAbs = this.resolveRel(to);
+      if (!fs.existsSync(fromAbs) || !fs.statSync(fromAbs).isDirectory()) {
+        throw new GitError(`Group not found: ${from}`);
+      }
+      if (fs.existsSync(toAbs)) {
+        throw new GitError(`Target already exists: ${to}`);
+      }
+      // Git tracks files, not directories: only tracked content produces a
+      // commit. `git add` fatals on pathspecs matching nothing, so stage only
+      // when the group had tracked files; untracked content stays untracked.
+      const tracked = await this.git(["ls-files", "--", `${from}/`], { allowFailure: true });
+      fs.mkdirSync(path.dirname(toAbs), { recursive: true });
+      fs.renameSync(fromAbs, toAbs);
+      if (!tracked.trim()) return { commit: null };
+      // Stage the move: deletions under `from`, additions under `to`.
+      await this.git(["add", "-A", "--", from, to]);
+      if (!(await this.hasChanges(from)) && !(await this.hasChanges(to))) {
+        return { commit: null };
+      }
+      return this.commit(message ?? `Rename group ${from} → ${to}`);
+    });
+  }
+
   // ---- sync -------------------------------------------------------------
 
   async status(): Promise<GitStatus> {

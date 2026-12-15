@@ -206,8 +206,9 @@ export default Vue.extend({
       dirListings: {} as Record<string, { groups: string[], files: GitFileEntry[] }>,
       expandedDirs: [] as string[],
       selectedFile: null as string | null,
-      // inline input state: 'new' creates a file, 'rename' moves one
-      inputMode: null as 'new' | 'rename' | null,
+      // inline input state: 'new' creates a file, 'rename' moves one,
+      // 'rename-group' moves a directory (group)
+      inputMode: null as 'new' | 'rename' | 'rename-group' | null,
       inputTarget: null as string | null,
       inputValue: '',
     }
@@ -345,6 +346,9 @@ export default Vue.extend({
         if (this.inputMode === 'new' && this.inputTarget === childRel) {
           out.push(this.inputRow(childRel, depth + 1, 'File name'))
         }
+        if (this.inputMode === 'rename-group' && this.inputTarget === childRel) {
+          out.push(this.inputRow(childRel, depth, 'New path'))
+        }
       }
       for (const file of listing.files) {
         out.push({
@@ -393,6 +397,10 @@ export default Vue.extend({
             name: 'New file…',
             handler: () => this.startNewFile(row.relPath),
           },
+          {
+            name: 'Rename…',
+            handler: () => this.startRenameGroup(row.relPath),
+          },
         ],
       })
     },
@@ -432,6 +440,13 @@ export default Vue.extend({
       this.$nextTick(() => this.focusInput())
     },
 
+    startRenameGroup(relPath: string) {
+      this.inputMode = 'rename-group'
+      this.inputTarget = relPath
+      this.inputValue = relPath
+      this.$nextTick(() => this.focusInput())
+    },
+
     focusInput() {
       const inputs = this.$refs.nameInput as HTMLInputElement[] | HTMLInputElement
       const input = Array.isArray(inputs) ? inputs[0] : inputs
@@ -455,13 +470,18 @@ export default Vue.extend({
         this.cancelInput()
         return
       }
+      const mode = this.inputMode
+      const from = this.inputTarget
       try {
-        if (this.inputMode === 'new') {
-          const relPath = this.inputTarget === '.' ? value : `${this.inputTarget}/${value}`
+        if (mode === 'new') {
+          const relPath = from === '.' ? value : `${from}/${value}`
           await this.$store.dispatch('gitWorkspaces/createFile', { relPath, content: '' })
+        } else if (mode === 'rename-group') {
+          await this.$store.dispatch('gitWorkspaces/renameGroup', { from, to: value })
+          this.relocateSubtreeState(from, value)
         } else {
           await this.$store.dispatch('gitWorkspaces/renameFile', {
-            from: this.inputTarget,
+            from,
             to: value,
           })
         }
@@ -470,6 +490,19 @@ export default Vue.extend({
       } catch (ex: any) {
         this.$noty.error(ex?.message ?? String(ex))
       }
+    },
+
+    /** Remap local tree state after a group moved from `from` to `to`. */
+    relocateSubtreeState(from: string, to: string) {
+      const remap = (rel: string): string =>
+        rel === from ? to : rel.startsWith(`${from}/`) ? `${to}${rel.slice(from.length)}` : rel
+      this.expandedDirs = this.expandedDirs.map(remap)
+      const listings: Record<string, { groups: string[], files: GitFileEntry[] }> = {}
+      for (const [key, listing] of Object.entries(this.dirListings)) {
+        listings[remap(key)] = listing
+      }
+      this.dirListings = listings
+      if (this.selectedFile) this.selectedFile = remap(this.selectedFile)
     },
 
     async deleteFile(relPath: string) {

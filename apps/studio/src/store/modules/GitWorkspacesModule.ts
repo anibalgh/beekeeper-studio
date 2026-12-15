@@ -189,6 +189,10 @@ export const GitWorkspacesModule: Module<GitWorkspacesState, RootState> = {
       return context.dispatch("commitOp", { handler: "renameFile", args: { from, to, message } });
     },
 
+    renameGroup(context, { from, to, message }: { from: string, to: string, message?: string }): Promise<GitCommitResult> {
+      return context.dispatch("commitOp", { handler: "renameGroup", args: { from, to, message } });
+    },
+
     /** Push to origin; credentials are resolved by the system git. */
     async push(context): Promise<{ ok: boolean, error?: string }> {
       const { repoPath } = context.state;

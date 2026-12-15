@@ -145,12 +145,13 @@ describe("GitWorkspacesModule", () => {
       expect(store.state.gitWorkspaces.ahead).toBe(1);
     });
 
-    it("createFile, deleteFile and renameFile map to their handlers", async () => {
+    it("createFile, deleteFile, renameFile and renameGroup map to their handlers", async () => {
       const store = await openStore();
       sendByHandler({
         "gitWorkspace/createFile": { commit: "aaa1111" },
         "gitWorkspace/deleteFile": { commit: "bbb2222" },
         "gitWorkspace/renameFile": { commit: "ccc3333" },
+        "gitWorkspace/renameGroup": { commit: "ddd4444" },
         "gitWorkspace/listTree": { groups: [], files: [] },
         "gitWorkspace/status": { branch: "main", ahead: 0, behind: 0, dirty: [] },
       });
@@ -173,6 +174,13 @@ describe("GitWorkspacesModule", () => {
         repoPath: "/tmp/repo",
         from: "a.sql",
         to: "b.sql",
+      });
+
+      await store.dispatch("gitWorkspaces/renameGroup", { from: "scripts", to: "queries" });
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/renameGroup", {
+        repoPath: "/tmp/repo",
+        from: "scripts",
+        to: "queries",
       });
     });
 
