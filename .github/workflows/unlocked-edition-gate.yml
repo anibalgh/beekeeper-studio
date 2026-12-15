@@ -70,6 +70,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          # tee opens its file before the script's own mkdir runs; on fresh
+          # runners /tmp/opencode doesn't exist yet, so create it first.
+          mkdir -p /tmp/opencode/shots
           cd apps/studio
           xvfb-run -a node scripts/unlocked-edition-check.mjs | tee /tmp/opencode/unlocked-check-results.json
         env:
