@@ -9,6 +9,7 @@ import { IGroupedUserSettings } from '../common/appdb/models/user_setting'
 import { IMenuActionHandler } from '@/common/interfaces/IMenuActionHandler'
 import { autoUpdater } from "electron-updater"
 import { DevLicenseState } from '@/lib/license';
+import { UNLOCKED_EDITION } from '@/common/edition';
 import { setAllowBeta } from './update_manager'
 import { CustomMenuAction } from '@/types'
 import { ensureConfigFile, userConfigPath } from '@/common/bksConfig/mainBksConfig'
@@ -147,6 +148,8 @@ export default class NativeMenuActionHandlers implements IMenuActionHandler {
   }
 
   checkForUpdates(_menuItem: Electron.MenuItem, _win: Electron.BrowserWindow): void {
+    // Unlocked edition: no upstream updates to check for (see update_manager).
+    if (UNLOCKED_EDITION) return
     autoUpdater.checkForUpdates()
   }
 
@@ -272,7 +275,7 @@ export default class NativeMenuActionHandlers implements IMenuActionHandler {
       window.send(AppEvent.settingsChanged)
     })
     setAllowBeta(this.settings.useBeta.value as boolean);
-    autoUpdater.checkForUpdates();
+    if (!UNLOCKED_EDITION) autoUpdater.checkForUpdates();
   }
 
   managePlugins = (_menuItem: Electron.MenuItem, win: ElectronWindow): void => {

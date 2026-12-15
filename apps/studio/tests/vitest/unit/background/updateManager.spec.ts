@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => {
   return {
     platformInfo: {} as Record<string, any>,
     config: { general: { checkForUpdatesDisabled: false, checkForUpdatesInterval: 86400000 } },
+    unlocked: false,
     ipcHandlers: {} as Record<string, (...args: any[]) => void>,
     updaterHandlers,
     sent: [] as any[][],
@@ -26,6 +27,11 @@ vi.mock("@/background/WindowBuilder", () => ({
 }));
 vi.mock("@/common/platform_info", () => ({ default: mocks.platformInfo }));
 vi.mock("@/common/bksConfig", () => ({ default: mocks.config }));
+vi.mock("@/common/edition", () => ({
+  get UNLOCKED_EDITION() {
+    return mocks.unlocked;
+  },
+}));
 vi.mock("@bksLogger", () => {
   const logger = { info: () => {}, error: () => {}, debug: () => {} };
   return { default: { scope: () => logger } };
@@ -53,6 +59,7 @@ describe("manageUpdates", () => {
     for (const key of Object.keys(mocks.updaterHandlers)) delete mocks.updaterHandlers[key];
     mocks.sent.length = 0;
     mocks.config.general.checkForUpdatesDisabled = false;
+    mocks.unlocked = false;
   });
 
   afterEach(() => {
@@ -106,7 +113,16 @@ describe("manageUpdates", () => {
       expect(mocks.autoUpdater.channel).toBe("latest");
     });
 
-    it("stays quiet when update checks are disabled in config", () => {
+  it("stays quiet when the edition is unlocked", () => {
+    mocks.unlocked = true;
+    manageUpdates(false);
+
+    expect(mocks.ipcHandlers["updater-ready"]).toBeUndefined();
+    expect(mocks.updaterHandlers["update-available"]).toBeUndefined();
+    expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet when update checks are disabled in config", () => {
       mocks.config.general.checkForUpdatesDisabled = true;
       manageUpdates(false);
 

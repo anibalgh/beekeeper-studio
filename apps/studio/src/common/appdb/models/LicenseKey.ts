@@ -12,9 +12,11 @@ function daysInFuture(days = 14) {
 
 /**
  * Unlocked edition (self-built binary): every install runs as Ultimate
- * without a license. Flip to false to restore the stock behaviour.
+ * without a license. The flag lives in `@/common/edition`; re-exported
+ * here so license imports have one home.
  */
-export const UNLOCKED_EDITION = true;
+export { UNLOCKED_EDITION } from "@/common/edition";
+import { UNLOCKED_EDITION } from "@/common/edition";
 
 const UNLOCKED_VALID_UNTIL = new Date('2999-12-31T00:00:00.000Z');
 

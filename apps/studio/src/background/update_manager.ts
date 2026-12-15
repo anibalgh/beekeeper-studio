@@ -7,6 +7,7 @@ const log = rawlog.scope('update-manager')
 
 import platformInfo from '../common/platform_info'
 import BksConfig from '@/common/bksConfig'
+import { UNLOCKED_EDITION } from '@/common/edition'
 
 autoUpdater.autoDownload = false
 autoUpdater.logger = log
@@ -56,6 +57,13 @@ export function setAllowBeta(allowBeta: boolean) {
 }
 
 export function manageUpdates(allowBeta: boolean, debug?: boolean): void {
+
+  // Unlocked edition (self-built binary): never fetch upstream releases,
+  // they would overwrite this build with the official community edition.
+  if (UNLOCKED_EDITION) {
+    log.info('unlocked edition: automatic updates disabled')
+    return
+  }
 
   if (platformInfo.environment === 'development' || platformInfo.isSnap || (platformInfo.isLinux && !platformInfo.isAppImage)) {
     log.info("not doing any updates, didn't meet conditional")

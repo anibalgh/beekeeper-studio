@@ -2,6 +2,7 @@ import DefaultMenu from './BaseMenuBuilder'
 import { IMenuActionHandler } from '@/common/interfaces/IMenuActionHandler'
 import { IGroupedUserSettings } from '../transport/TransportUserSetting'
 import { IPlatformInfo } from '../IPlatformInfo'
+import { UNLOCKED_EDITION } from '@/common/edition'
 
 export default class extends DefaultMenu {
   constructor(settings: IGroupedUserSettings, handler: IMenuActionHandler, platformInfo: IPlatformInfo, private bksConfig: IBksConfig) {
@@ -67,7 +68,7 @@ export default class extends DefaultMenu {
         this.menuItems.showUserConfig,
         this.menuItems.devtools,
         // Moved to Beekeeper Studio menu for mac
-        ...(!this.platformInfo.isMac ? [this.menuItems.checkForUpdate] : []),
+        ...(!this.platformInfo.isMac && !UNLOCKED_EDITION ? [this.menuItems.checkForUpdate] : []),
         this.menuItems.restart,
         { type: 'separator' },
         // Moved to Beekeeper Studio menu for mac
@@ -92,7 +93,7 @@ export default class extends DefaultMenu {
         role: "appMenu",
         submenu: [
           this.menuItems.about,
-          this.menuItems.checkForUpdate,
+          ...(UNLOCKED_EDITION ? [] : [this.menuItems.checkForUpdate]),
           { type: 'separator' },
           { role: 'services' },
           { type: 'separator' },
