@@ -31,7 +31,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] T4.1 Suite focal + unit completa en verde — *2026-12-15: 4073/4077; los 4 failures de TableLength.spec son pre-existentes (locale es_CR formatea "1 234" vs "1,234"), idénticos en upstream prístino 2a205d248. Fix colateral de menuBuilder.spec en efa4bbc21*
 - [x] T4.2 Verificación headless end-to-end — *2026-12-15: A/B con flag on/off prueba que el parche invierte el gating (trial noty solo con flag off; picker/título/queries/edit-data solo con flag on). Dropdown de plugins muestra "No Plugins…" IGUAL en ambas ediciones → es config de plugin system (officialDisabled=true en default.config.ini), no un gate de licencia; pre-existente, fuera de alcance*
 - [x] T4.3 Build AppImage + smoke — *2026-12-15: `dist_electron/Beekeeper Studio-6.3.5.AppImage` (349M) construido; smoke headless: app arranca (8 procesos Electron), sin crash*
-- [ ] T5.x Git workspaces reemplazando Cloud workspaces (sección 5, al final)
+- [x] T5.x Git workspaces reemplazando Cloud workspaces (sección 5, al final) — *2026-12-15: completa (T5.1–T5.7). GitWorkspaceService + handlers IPC + módulo Vuex + GitWorkspaceTree + tabs file-backed; cloud retirado de la UI; e2e headless verde; suite unit 4121/4126*
 
 ---
 
@@ -198,5 +198,6 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 | 2026-12-15 | T5.5 | d1499f981 | tabs file-backed + save=commit; e2e headless completo verde; suite unit 4121/4126 |
 | 2026-12-15 | T5.6 | (este commit) | paths cloud fuera de la UI; gates inertes; código cloud conservado |
 | 2026-12-15 | T5.7 | (este commit) | e2e headless completo verde (grupos, anidados, push, delete); suite unit 4121/4126 |
+| 2026-12-15 | T5.x | (este commit) | plan completo: todas las tareas de todas las secciones marcadas |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
