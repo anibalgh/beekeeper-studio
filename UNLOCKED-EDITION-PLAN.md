@@ -29,7 +29,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] T2.2 Verificación headless del renderer — *2026-12-15: 0 notys/menciones de trial en primer arranque, título limpio, picker 27 tipos sin locks, conexión SQLite + query + grid OK, 0 upgrade-panels, "Edit Data" visible en footer (screenshot)*
 - [x] T3.1 Deshabilitar auto-update del binario propio — *2026-12-15, updateManager.spec 84/84 (focal+1), headless verde*
 - [x] T4.1 Suite focal + unit completa en verde — *2026-12-15: 4073/4077; los 4 failures de TableLength.spec son pre-existentes (locale es_CR formatea "1 234" vs "1,234"), idénticos en upstream prístino 2a205d248. Fix colateral de menuBuilder.spec en efa4bbc21*
-- [ ] T4.2 Verificación headless end-to-end de features desbloqueadas
+- [x] T4.2 Verificación headless end-to-end — *2026-12-15: A/B con flag on/off prueba que el parche invierte el gating (trial noty solo con flag off; picker/título/queries/edit-data solo con flag on). Dropdown de plugins muestra "No Plugins…" IGUAL en ambas ediciones → es config de plugin system (officialDisabled=true en default.config.ini), no un gate de licencia; pre-existente, fuera de alcance*
 - [ ] T4.3 Build AppImage + smoke (opcional, pesado)
 - [ ] T5.x Git workspaces reemplazando Cloud workspaces (sección 5, al final)
 
@@ -188,6 +188,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 | 2026-12-14 | T2.1 | 30ae5cab0 | auditoría read-only, veredictos en el plan |
 | 2026-12-15 | T2.2 | e2fcc6d84 | headless: todo en verde (screenshot 04) |
 | 2026-12-15 | T3.1 | 5dd3a4759 | flag movido a common/edition.ts; manageUpdates + menú gateados; 84/84 |
-| 2026-12-15 | T4.1 | efa4bbc21 | 4073/4077; 4 TableLength pre-existentes (locale es_CR) |
+| 2026-12-15 | T4.1 | efa4bbc21, 4ca39267c | 4073/4077; 4 TableLength pre-existentes (locale es_CR) |
+| 2026-12-15 | T4.2 | (sin cambios) | A/B flag on/off: gating verificado; "No Plugins…" = config plugin system, igual en community |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
