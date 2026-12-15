@@ -221,6 +221,16 @@ try {
   };
 
   console.log(JSON.stringify(results, null, 2));
+
+  // CI gate: exit non-zero when any verdict is false (the catch above already
+  // handles thrown errors). f_plugins is intentionally not part of the verdict:
+  // TEST_MODE pins appVersion to 0.0.0, so version-gated plugins never load in
+  // headless runs (pre-existing upstream behavior, identical in all editions).
+  const failedVerdicts = Object.entries(results.e_verdict).filter(([, ok]) => ok !== true);
+  if (failedVerdicts.length) {
+    console.error('FAILED VERDICTS:', failedVerdicts.map(([name]) => name).join(', '));
+    process.exitCode = 1;
+  }
 } catch (err) {
   await shot('99-failure').catch(() => {});
   console.error('FAILED:', err.message);
