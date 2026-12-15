@@ -182,7 +182,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 Tareas manejables, una por commit, cada una verificada antes de marcarla. Orden: fricción → identidad → paridad funcional → pulido UX → red de regresión → limpieza.
 
 - [x] T6.1 Exit code local de `pnpm bks:build`: targets linux por env (`BKS_LINUX_TARGETS`) con default intacto; el script raíz fija `appimage,deb` en local. Verificación: `pnpm bks:build` sale 0 y produce AppImage. *2026-12-15: `electron-builder-config.js` lee `BKS_LINUX_TARGETS` (default = lista completa); script raíz `bks:build` fija `appimage,deb`; build local EXIT 0 + AppImage 365M, 0 errores snap/flatpak*
-- [ ] T6.2 Bump de versión del fork (6.3.5 → 6.3.6) para distinguir binarios/releases del fork sin romper checks `gte` de plugins. Verificación: version en package.json + nombre de assets del próximo release @doci.
+- [x] T6.2 Bump de versión del fork (6.3.5 → 6.3.6) para distinguir binarios/releases del fork sin romper checks `gte` de plugins. Verificación: version en package.json + nombre de assets del próximo release @doci. *2026-12-15: `apps/studio/package.json` 6.3.6; `pnpm install --frozen-lockfile` OK (lockfile no versiona el workspace); build local produce `Beekeeper Studio-6.3.6.AppImage`*
 - [ ] T6.3 Activar plugins oficiales (`officialDisabled = false` en default.config.ini; regenerar tipos). Verificación headless: dropdown de pestañas lista AI shell / ER diagram y abren.
 - [ ] T6.4 Renombrar grupos desde el árbol git (menú contexto + input inline reusado; método de servicio + specs). Verificación: specs de servicio/componente + e2e git.
 - [ ] T6.5 Gate de regresión en CI: workflow que corre `scripts/unlocked-edition-check.mjs` en cada push a master (xvfb headless); el script sale 1 si algún verdict es falso. Verificación: run verde en GitHub.
@@ -219,6 +219,7 @@ Tareas manejables, una por commit, cada una verificada antes de marcarla. Orden:
 | 2026-12-15 | post-plan | (este commit) | rastros de licencia fuera del GUI: Help "Manage License Keys" y Dev "DEV Switch License State" gateados por UNLOCKED_EDITION; verificación headless de las 11 paid features (scripts/unlocked-edition-check.mjs); specs de menú +2 |
 | 2026-12-15 | post-plan | (este commit) | CI @doci: `.github/workflows/doci-release.yml` (push a master con @doci → nsis win + deb/AppImage linux → release doci-<sha> con título/cuerpo del commit); guard doci-* en release-published.yml |
 | 2026-12-15 | post-plan | 79aa96363, 5d93d4d17 | fixes para que no falle la creación de binarios: guard doci-* movido a nivel de job y fusionado con los `if:` pre-existentes (el guard workflow-level y las claves `if:` duplicadas hacían que GitHub rechazara el archivo); pierna macos quitada de la matriz push de studio-build-non-production (se cancelaba en cola en el plan del repo). Verificado en vivo: studio-build 4/4 + deb-hardlinks verde, @doci release success |
+| 2026-12-15 | T6.2 | (este commit) | bump 6.3.5 → 6.3.6; frozen-lockfile OK; asset local 6.3.6 |
 | 2026-12-15 | T6.1 | (este commit) | `BKS_LINUX_TARGETS` en electron-builder-config + script raíz `bks:build` fija appimage,deb; build local sale 0 y produce AppImage |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
