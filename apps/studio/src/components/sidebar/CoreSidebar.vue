@@ -37,6 +37,16 @@
       >
         <favorite-list />
       </div>
+
+      <!-- Git scripts -->
+      <div
+        class="tab-pane"
+        id="tab-git"
+        :class="tabClasses('git')"
+        v-show="activeItem === 'git'"
+      >
+        <git-workspace-tree />
+      </div>
     </div>
   </div>
 </template>
@@ -46,6 +56,7 @@
   import TableList from './core/TableList.vue'
   import HistoryList from './core/HistoryList.vue'
   import FavoriteList from './core/FavoriteList.vue'
+  import GitWorkspaceTree from './core/GitWorkspaceTree.vue'
   import DatabaseDropdown from './core/DatabaseDropdown.vue'
   import SurrealNamespaceDropdown from './core/SurrealNamespaceDropdown.vue'
 
@@ -55,7 +66,7 @@
   const log = rawLog.scope('core-sidebar')
 
   export default {
-    components: { TableList, DatabaseDropdown, HistoryList, FavoriteList, SurrealNamespaceDropdown},
+    components: { TableList, DatabaseDropdown, HistoryList, FavoriteList, GitWorkspaceTree, SurrealNamespaceDropdown},
     data() {
       return {
         tableLoadError: null,

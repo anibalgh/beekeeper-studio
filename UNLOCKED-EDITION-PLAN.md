@@ -170,7 +170,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 - [x] T5.1 Diseño fino: contrato `IGitWorkspaceService` + mapeo sobre las superficies que hoy consumen `cloudClient` para queries/tabs (investigar QueriesController/UsedQueriesController y TabModule) — documento de diseño en el commit. *2026-12-15: `GIT-WORKSPACES-DESIGN.md` (e9aa0c732): contrato IPC `gitWorkspace/*`, grupos=dirs, cola serializada en utility process, ids git negativos, retiro cloud solo de UI*
 - [x] T5.2 `GitWorkspaceService` en main (init/open repo, listTree, readFile, writeFile, deleteFile, status, commit, push opcional) con cola de serialización + specs unit con repos temporales. *2026-12-15: `src/backend/lib/git/GitWorkspaceService.ts` + spec 20/20; bugs corregidos: promisify execFile resuelve {stdout,stderr}; primer push usa `push -u origin HEAD`; default de writeFile distingue Add/Update*
 - [x] T5.3 IPC handlers + módulo Vuex `gitWorkspaces` (estado: repo path, grupos, archivos, dirty). *2026-12-15: `src/handlers/gitWorkspaceHandlers.ts` (11 handlers `gitWorkspace/*`, registry module-level por repoPath — un utility process compartido da serialización cross-ventana), módulo Vuex `GitWorkspacesModule` (status/repoPath/branch/remote/dirty/ahead/behind/tree/error; ops re-frescan árbol), specs 15/15; `currentBranch` usa `symbolic-ref` (funciona en HEAD no nacido)*
-- [ ] T5.4 UI: picker de carpeta nativo, entrada "Git repository" en el sidebar de workspaces, árbol grupos/scripts con acciones nuevo/renombrar/eliminar + commit message por operación.
+- [x] T5.4 UI: picker de carpeta nativo, entrada "Git repository" en el sidebar de workspaces, árbol grupos/scripts con acciones nuevo/renombrar/eliminar + commit message por operación. *2026-12-15: `GitWorkspaceTree.vue` (filas aplanadas, lazy-load por grupo, input inline nuevo/renombrar, menú contexto, push/close, badge branch/dirty/ahead-behind); entrada en el rail GlobalSidebar (pestaña "git") en vez del blob rail de WorkspaceSidebar — éste solo se renderiza en la pantalla de conexión y los repos git no atan a una conexión; mensajes de commit: defaults por operación del servicio (Add/Update/Delete/Rename); headless: gitTabWorks=true; specs componente 13/13*
 - [ ] T5.5 Integración editor: abrir script → pestaña file-backed; save = escribir+commit; indicador dirty/sincronizado.
 - [ ] T5.6 Retirar paths cloud de la UI (WorkspaceSidebar account, canAccessCloudWorkspaces gates) dejando LocalWorkspace + Git.
 - [ ] T5.7 Verificación: specs + headless (crear repo temporal en /tmp, crear grupo, agregar script, editar, borrar, ver commits con `git log`).
@@ -193,6 +193,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 | 2026-12-15 | T4.3 | (binario local) | AppImage 349M en dist_electron/; smoke ok |
 | 2026-12-15 | T5.1 | e9aa0c732 | GIT-WORKSPACES-DESIGN.md |
 | 2026-12-15 | T5.2 | e4fb7bca9 | GitWorkspaceService + spec 20/20 |
-| 2026-12-15 | T5.3 | (este commit) | handlers IPC + Vuex gitWorkspaces; suite unit 4108/4112 (4 TableLength pre-existentes) |
+| 2026-12-15 | T5.3 | 73b07ee14 | handlers IPC + Vuex gitWorkspaces; suite unit 4108/4112 (4 TableLength pre-existentes) |
+| 2026-12-15 | T5.4 | (este commit) | GitWorkspaceTree + rail git; headless gitTabWorks=true; specs 13/13 |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).

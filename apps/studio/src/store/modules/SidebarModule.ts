@@ -36,8 +36,8 @@ const GLOBAL_SIDEBAR_ACTIVE_ITEM_KEY = "globalSidebarActiveItem-v1"
 const PRIMARY_SIDEBAR_INITIAL_WIDTH = 240 // in pixels
 const SECONDARY_SIDEBAR_INITIAL_WIDTH = 240 // in pixels
 
-type GlobalSidebarActiveItem = "tables" | "history" | "queries";
-const GLOBAL_SIDEBAR_ITEMS: GlobalSidebarActiveItem[] = ["tables", "history", "queries"];
+type GlobalSidebarActiveItem = "tables" | "history" | "queries" | "git";
+const GLOBAL_SIDEBAR_ITEMS: GlobalSidebarActiveItem[] = ["tables", "history", "queries", "git"];
 
 function getStoredGlobalSidebarActiveItem(): GlobalSidebarActiveItem | null {
   const stored = SmartLocalStorage.getJSON(GLOBAL_SIDEBAR_ACTIVE_ITEM_KEY);

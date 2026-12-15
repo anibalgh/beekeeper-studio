@@ -10,6 +10,8 @@ export enum AppEvent {
   newTab = 'nt',
   /** Create a new custom tab. First argument is `TransportOpenTab`. */
   newCustomTab = 'nct',
+  /** Open a file from the active git-backed workspace. Argument is the repo-relative path. */
+  openGitFile = 'openGitFile',
   closeTab = 'ct',
   closeAllTabs = 'close_all_tabs',
   reconnect = 'rc',

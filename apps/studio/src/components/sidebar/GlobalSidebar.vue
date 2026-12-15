@@ -27,6 +27,15 @@
     >
       <span class="material-icons">history</span>
     </a>
+    <a
+      href=""
+      @click.prevent="$emit('select', 'git')"
+      class="nav-item selectable"
+      :class="{ active: activeItem === 'git'}"
+      title="Git Scripts"
+    >
+      <span class="material-icons">account_tree</span>
+    </a>
     <span class="expand" />
     <core-account-button v-if="$store.state.workspaceId > 0" />
   </div>
