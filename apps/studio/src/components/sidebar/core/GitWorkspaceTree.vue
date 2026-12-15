@@ -244,6 +244,10 @@ export default Vue.extend({
     // ---- repo lifecycle -------------------------------------------------
 
     pickDirectory(): string | null {
+      // Test seam: e2e scripts set `window.__bksTestOpenDirectory` (only under
+      // TEST_MODE) to drive the picker headlessly; unset in normal use.
+      const testPath = (window as any).__bksTestOpenDirectory
+      if (typeof testPath === 'string' && testPath) return testPath
       const result = this.$native.dialog.showOpenDialogSync({
         properties: ['openDirectory'],
       })

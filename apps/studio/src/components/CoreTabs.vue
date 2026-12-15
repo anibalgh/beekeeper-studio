@@ -535,6 +535,7 @@ export default Vue.extend({
         { event: AppEvent.loadSelectTop, handler: this.loadSelectTop },
         { event: 'loadRoutineCreate', handler: this.loadRoutineCreate },
         { event: 'favoriteClick', handler: this.favoriteClick },
+        { event: AppEvent.openGitFile, handler: this.openGitFile },
         { event: 'exportTable', handler: this.openExportModal },
         { event: AppEvent.toggleHideEntity, handler: this.toggleHideEntity },
         { event: AppEvent.toggleHideSchema, handler: this.toggleHideSchema },
@@ -1326,6 +1327,25 @@ export default Vue.extend({
       if (options?.openHistory) {
         await this.$nextTick()
         this.trigger(AppEvent.openQueryEditHistory, item.id)
+      }
+    },
+    /**
+     * Open a file from the active git-backed workspace as a query tab. The tab
+     * carries the repo-relative path in `context`; TabQueryEditor loads the
+     * file content and turns Save into a git commit.
+     */
+    async openGitFile(relPath: string) {
+      const tab = {} as TransportOpenTab
+      tab.tabType = 'query'
+      tab.title = relPath.split('/').pop()
+      tab.context = { gitPath: relPath }
+      tab.unsavedChanges = false
+
+      const existing = this.tabItems.find((t) => matches(t, tab))
+      if (existing) {
+        await this.$store.dispatch('tabs/setActive', existing)
+      } else {
+        await this.addTab(tab)
       }
     },
     async createQueryFromItem(item) {

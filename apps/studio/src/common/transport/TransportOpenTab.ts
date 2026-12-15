@@ -196,6 +196,12 @@ export function matches(obj: TransportOpenTab, other: TransportOpenTab): boolean
       // at a time.
       return obj.tabType === 'import-export-database'
     case 'query':
+      // git-backed query tabs carry their repo-relative path in context; the
+      // path, not a query id, is the identity
+      if ((other.context as any)?.gitPath != null) {
+        return obj.tabType === 'query' &&
+          (obj.context as any)?.gitPath === (other.context as any).gitPath
+      }
       return (obj.queryId === other.queryId && !_.isNil(obj.queryId) && !_.isNil(other.queryId)) ||
         (obj.usedQueryId === other.usedQueryId && !_.isNil(obj.usedQueryId) && !_.isNil(other.usedQueryId))
     case 'backup':

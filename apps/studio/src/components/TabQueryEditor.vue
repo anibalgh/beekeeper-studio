@@ -817,6 +817,11 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
       query() {
         return this.fullQuery || this.savedQueries.find((q) => q.id === this.tab.queryId) || this.blankQuery
       },
+      /** Repo-relative path when this tab is backed by a file in the active
+       *  git workspace; null for regular query tabs. */
+      gitFilePath(): string | null {
+        return this.tab.context?.gitPath ?? null
+      },
       queryId() {
         return this.query.id
       },
@@ -983,6 +988,11 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
         return query;
       },
       unsavedChanges() {
+        // git-backed tabs compare against the file content loaded into
+        // originalText; a missing saved query does not make them dirty
+        if (this.gitFilePath) {
+          return _.trim(this.unsavedText) !== _.trim(this.originalText)
+        }
         if (_.trim(this.unsavedText) === "" && _.trim(this.originalText) === "") return false
 
         return !this.query?.id ||
@@ -1562,10 +1572,28 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
         this.editor.height = height
       },
       triggerSave() {
+        if (this.gitFilePath) {
+          this.saveGitFile()
+          return
+        }
         if (this.query?.id) {
           this.saveQuery()
         } else {
           this.$modal.show(`save-modal-${this.tab.id}`)
+        }
+      },
+      /** Write the editor text back to the repo file and commit it. */
+      async saveGitFile() {
+        const relPath = this.gitFilePath
+        try {
+          await this.$store.dispatch('gitWorkspaces/writeFile', {
+            relPath,
+            content: this.unsavedText,
+          })
+          this.originalText = this.unsavedText
+          this.$noty.success(`Saved ${relPath}`)
+        } catch (ex: any) {
+          this.$noty.error(ex?.message ?? String(ex))
         }
       },
       async saveQuery() {
@@ -1908,6 +1936,10 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
         return safelyIdentify(text, { dialect: this.identifierDialect, paramTypes: this.paramTypes })
       },
       initializeQueries() {
+        if (this.gitFilePath) {
+          this.loadGitFile()
+          return
+        }
         const { originalText, editorText } = resolveEditorText(this.tab, this.query?.text)
         if (editorText) {
           // The run methods should catch any errors, so we don't need to do that here
@@ -1919,6 +1951,29 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
 
           this.originalText = originalText
           this.unsavedText = editorText
+        }
+      },
+      /**
+       * Load the repo file backing a git tab into the editor. The file content
+       * is both the editor text and the dirty-comparison baseline, so the tab
+       * opens clean and Save turns back into a commit.
+       */
+      async loadGitFile() {
+        const relPath = this.gitFilePath
+        try {
+          const content = await this.$store.dispatch('gitWorkspaces/readFile', { relPath })
+          if (this.gitFilePath !== relPath) return // the tab was re-pointed while loading
+          this.unsavedText = content
+          this.originalText = content
+          const { queries } = this.splitQuery(content)
+          if (queries.length > 0) {
+            this.individualQueries = queries
+            this.currentlySelectedQuery = queries[0]
+          }
+        } catch (ex: any) {
+          this.$noty.error(ex?.message ?? String(ex))
+          this.unsavedText = ''
+          this.originalText = ''
         }
       },
       fakeRemoteChange() {
