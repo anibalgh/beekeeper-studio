@@ -186,14 +186,20 @@ module.exports = {
   linux: {
     icon: './public/icons/png/',
     category: "Development",
-    target: [
-      'snap',
-      'deb',
-      'appImage',
-      'rpm',
-      'flatpak',
-      'pacman'
-    ],
+    // BKS_LINUX_TARGETS trims the target list on machines that lack the
+    // packaging tools for some formats (snapcraft, flatpak-builder, pacman).
+    // CI passes explicit --linux overrides per runner, so the default below
+    // stays untouched there.
+    target: process.env.BKS_LINUX_TARGETS
+      ? process.env.BKS_LINUX_TARGETS.split(',').map((t) => t.trim()).filter(Boolean)
+      : [
+        'snap',
+        'deb',
+        'appImage',
+        'rpm',
+        'flatpak',
+        'pacman',
+      ],
     // Align the installed .desktop filename with the WM_CLASS Electron reports at
     // runtime (derived from desktopName in package.json) so desktop environments
     // associate running windows with the launcher entry. Both resolve to
