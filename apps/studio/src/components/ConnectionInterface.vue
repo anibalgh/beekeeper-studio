@@ -490,7 +490,6 @@ export default Vue.extend({
 
     await this.$store.dispatch('pinnedConnections/loadPins')
     await this.$store.dispatch('pinnedConnections/reorder')
-    await this.$store.dispatch('credentials/load')
   },
   beforeDestroy() {
     if (this.split) {

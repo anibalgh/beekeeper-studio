@@ -172,7 +172,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 - [x] T5.3 IPC handlers + módulo Vuex `gitWorkspaces` (estado: repo path, grupos, archivos, dirty). *2026-12-15: `src/handlers/gitWorkspaceHandlers.ts` (11 handlers `gitWorkspace/*`, registry module-level por repoPath — un utility process compartido da serialización cross-ventana), módulo Vuex `GitWorkspacesModule` (status/repoPath/branch/remote/dirty/ahead/behind/tree/error; ops re-frescan árbol), specs 15/15; `currentBranch` usa `symbolic-ref` (funciona en HEAD no nacido)*
 - [x] T5.4 UI: picker de carpeta nativo, entrada "Git repository" en el sidebar de workspaces, árbol grupos/scripts con acciones nuevo/renombrar/eliminar + commit message por operación. *2026-12-15: `GitWorkspaceTree.vue` (filas aplanadas, lazy-load por grupo, input inline nuevo/renombrar, menú contexto, push/close, badge branch/dirty/ahead-behind); entrada en el rail GlobalSidebar (pestaña "git") en vez del blob rail de WorkspaceSidebar — éste solo se renderiza en la pantalla de conexión y los repos git no atan a una conexión; mensajes de commit: defaults por operación del servicio (Add/Update/Delete/Rename); headless: gitTabWorks=true; specs componente 13/13*
 - [x] T5.5 Integración editor: abrir script → pestaña file-backed; save = escribir+commit; indicador dirty/sincronizado. *2026-12-15: pestaña query con `context.gitPath`; `matches()` dedupe por path; TabQueryEditor: computed gitFilePath, dirty = texto vs contenido del archivo, Ctrl+S/Save → writeFile+commit, carga asíncrona del archivo al abrir; e2e headless completo (abrir repo, crear, editar+Ctrl+S=commit, push a bare remote, borrar, cerrar) en verde*
-- [ ] T5.6 Retirar paths cloud de la UI (WorkspaceSidebar account, canAccessCloudWorkspaces gates) dejando LocalWorkspace + Git.
+- [x] T5.6 Retirar paths cloud de la UI (WorkspaceSidebar account, canAccessCloudWorkspaces gates) dejando LocalWorkspace + Git. *2026-12-15: retirado `<workspace-sidebar/>` del ConnectionSidebar, `<core-account-button>` del GlobalSidebar y el dispatch `credentials/load` del mount de ConnectionInterface (cero llamadas cloud en la pantalla de conexión); gates `isCloud`/`canAccessCloudWorkspaces` quedan inertes (workspaceId siempre -1); componentes cloud conservados como código muerto; headless: conexión limpia + e2e git verde*
 - [ ] T5.7 Verificación: specs + headless (crear repo temporal en /tmp, crear grupo, agregar script, editar, borrar, ver commits con `git log`).
 
 ---
@@ -195,6 +195,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 | 2026-12-15 | T5.2 | e4fb7bca9 | GitWorkspaceService + spec 20/20 |
 | 2026-12-15 | T5.3 | 73b07ee14 | handlers IPC + Vuex gitWorkspaces; suite unit 4108/4112 (4 TableLength pre-existentes) |
 | 2026-12-15 | T5.4 | 0596488d8 | GitWorkspaceTree + rail git; headless gitTabWorks=true; specs 13/13 |
-| 2026-12-15 | T5.5 | (este commit) | tabs file-backed + save=commit; e2e headless completo verde; suite unit 4121/4126 |
+| 2026-12-15 | T5.5 | d1499f981 | tabs file-backed + save=commit; e2e headless completo verde; suite unit 4121/4126 |
+| 2026-12-15 | T5.6 | (este commit) | paths cloud fuera de la UI; gates inertes; código cloud conservado |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
