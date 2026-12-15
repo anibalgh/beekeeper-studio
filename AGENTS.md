@@ -73,3 +73,7 @@ Build (`pnpm build` in `apps/studio`), then launch `dist/main.js` with Playwrigh
 
 - `origin` = `anibalgh/beekeeper-studio` — the working fork; local `master` tracks it. Push feature branches here.
 - `upstream` = `beekeeper-studio/beekeeper-studio` — fetch from here to sync with main.
+
+## Active project: unlocked edition (self-built, all features)
+
+Make a self-built binary run 100% ultimate without a license, later replacing Cloud workspaces with Git-backed ones. **Resume protocol lives in `UNLOCKED-EDITION-PLAN.md`** — read it first when continuing this work; state is the checkboxes + `git log` (`plan(T<id>): …` commits). Reference analysis: `UNLOCKED-EDITION-ANALYSIS.md`. One commit per task, code + checkbox together.

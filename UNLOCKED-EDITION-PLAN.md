@@ -1,0 +1,173 @@
+# Unlocked Edition — Plan de implementación (Opción A)
+
+Plan operativo tarea por tarea para que un build propio funcione al 100% con las características ultimate sin licencia. Análisis de referencia: `UNLOCKED-EDITION-ANALYSIS.md`.
+
+## Protocolo de reanudación (leer esto primero en cada sesión nueva)
+
+1. Leer este archivo completo + `AGENTS.md`.
+2. El **estado vive en los checkboxes** de este documento y en `git log` (convención de mensaje: `plan(T<id>): <resumen>`). La última tarea con checkbox marcado es el punto de retoma; continuar con la primera `[ ]`.
+3. Al terminar cada tarea: correr sus comandos de verificación, **marcar su checkbox en este archivo**, y commitear código + este archivo juntos (un commit por tarea).
+4. Tareas pequeñas a propósito: cada una cabe en una sesión. No saltarse las verificaciones.
+
+## Convenciones
+
+- Comandos desde la raíz salvo indicación; tests unitarios vía scripts del package (vitest corre dentro de Electron — nunca `npx vitest` pelado).
+- Suite focal de licencias (usar tras cada tarea que toque el sistema):
+  `cd apps/studio && pnpm test:unit tests/vitest/unit/common/appdb/models/license.spec.ts tests/vitest/unit/handlers/licenseHandlers.spec.ts tests/vitest/unit/store/LicenseModule.spec.ts tests/vitest/unit/store/LicenseModuleTrialEnd.spec.ts tests/vitest/unit/components/AppLicenseExpiry.spec.ts tests/vitest/unit/components/license/TrialEndedModal.spec.ts tests/vitest/unit/backend/lib/OfflineLicense.spec.js`
+- Prerequisito de entorno: `pnpm install` + `pnpm lib:build` en la raíz.
+- Commit por tarea incluyendo el checkbox actualizado. Push a `origin` (fork) al terminar cada sección o cuando el usuario lo pida.
+
+---
+
+## Estado
+
+- [x] T0.1 Entorno base instalado y specs de licencia en verde — *2026-12-14*
+- [x] T0.2 Documentos de análisis y plan — *2026-12-14*
+- [ ] T1.1 `keysToStatus()` fuerza ultimate con key sintetizada
+- [ ] T1.2 No crear la TrialLicense automática al arrancar
+- [ ] T2.1 Auditoría de superficies residuales (settings/licencia, copos sueltos)
+- [ ] T2.2 Verificación headless del renderer (gates, upsells, título, notys)
+- [ ] T3.1 Deshabilitar auto-update del binario propio
+- [ ] T4.1 Suite focal + unit completa en verde
+- [ ] T4.2 Verificación headless end-to-end de features desbloqueadas
+- [ ] T4.3 Build AppImage + smoke (opcional, pesado)
+- [ ] T5.x Git workspaces reemplazando Cloud workspaces (sección 5, al final)
+
+---
+
+## Sección 0 — Baseline
+
+### T0.1 Entorno base ✅
+- `pnpm install` y `pnpm lib:build` en la raíz.
+- Correr la suite focal de licencias; debe estar **verde antes de tocar nada** (baseline).
+- Commit: ninguno (solo prerequisite); anotar resultado aquí.
+
+### T0.2 Documentos ✅
+- Este plan + `UNLOCKED-EDITION-ANALYSIS.md` en la raíz (fuera de `docs/` para no tocar el build MkDocs strict).
+- Commit: `plan(T0.2): unlocked-edition analysis and implementation plan`.
+
+---
+
+## Sección 1 — Parche core (proceso main)
+
+### T1.1 `keysToStatus()` fuerza ultimate con key sintetizada
+
+**Archivo**: `apps/studio/src/common/appdb/models/LicenseKey.ts` (+ spec).
+
+**Diseño**:
+- Renombrar el cuerpo actual a `computeKeysStatus(licenses)` (exportado, para tests y referencia).
+- Nueva `keysToStatus(licenses)` pública con flag de módulo `UNLOCKED_EDITION = true`:
+  - Si `!UNLOCKED_EDITION` → delega en compute (restaurar comportamiento stock = cambiar el flag a false).
+  - Si el status computado ya es `ultimate && !isTrial` → devolverlo tal cual (licencia pagada u offline real conserva sus datos; clave: una TrialLicense vigente computa como ultimate y debe ser reemplazada, por eso el `!isTrial`).
+  - Otro caso (0 rows / trial vigente o vencido / expirada) → forzar: `edition='ultimate'`, `condition=['Unlocked edition']`, y `license` = key sintetizada **in-memory** (no se guarda en DB): `licenseType:'PersonalLicense'`, email/key descriptivos, `validUntil`/`supportUntil` muy en el futuro, `maxAllowedAppRelease: null`.
+- La key sintetizada debe satisfacer todo lector de `status.license` (`licenseDaysLeft`, LicenseInformation) sin NPE.
+
+**Pasos**:
+1. Refactor + flag + síntesis en LicenseKey.ts.
+2. Spec `tests/vitest/unit/common/appdb/models/license.spec.ts`: los describe existentes pasan a probar `computeKeysStatus` (mismo comportamiento, cero churn); agregar un describe nuevo para `keysToStatus` forzado: 0 rows → ultimate+key sintetizada; trial vencido → ultimate; PersonalLicense vigente → se conserva intacta.
+3. Suite focal verde.
+
+**Aceptación**: `pnpm test:unit <suite focal>` verde; `license/getStatus` con DB vacía devuelve edition ultimate, isTrial false, license no-nulla.
+**Commit**: `plan(T1.1): force ultimate edition in keysToStatus with synthesized key`.
+
+### T1.2 No crear la TrialLicense automática al arrancar
+
+**Archivos**: `apps/studio/src/handlers/licenseHandlers.ts` (+ spec `licenseHandlers.spec.ts`).
+
+**Pasos**:
+1. En el handler `license/startTrialIfNeverStarted`, short-circuit con el mismo flag `UNLOCKED_EDITION` (importado del model) → retorna `false` sin tocar DB. El dispatch desde LicenseModule.init queda igual. No tocar `license/createTrialLicense` ni el menú dev "switch license state" (caminos user/dev-initiated).
+2. Spec: con flag puesto, no se crea row aunque la tabla esté vacía; spec del camino createTrialLicense intacto.
+3. Suite focal verde.
+
+**Aceptación**: arranque con appdb limpia → `license_keys` vacía; suite verde.
+**Commit**: `plan(T1.2): skip automatic trial creation when edition is unlocked`.
+
+---
+
+## Sección 2 — Auditoría del renderer
+
+### T2.1 Superficies residuales
+
+Revisar y decidir (dejar documentado en el commit si se cambia o se decide dejar):
+1. Pestaña/sección de licencia en settings (`LicenseInformation`, `EnterLicenseModal` en `src/components/ultimate/`) — ¿queda accesible mostrando la key sintetizada? ¿ocultar entrada?
+2. `ConnectionUpsellCard` / `UpgradeAlert` / `AiShellUpsell` / `JsonViewerSidebarUpsell` — confirmar por código que sus condiciones de montaje/mostrado dependen solo de getters ya invertidos (`!isUltimate || isTrial`, `isCommunity`).
+3. `recordPaidFeatureUse` — dejar el bookkeeping (inofensivo) o silenciar; preferir dejar.
+4. Sufijos del título de ventana en `store/index.ts updateWindowTitle` — confirmar que con ultimate+no-trial queda limpio.
+
+**Aceptación**: lista de superficies con veredicto (auto-ok / parche mínimo); cambios si los hubiera + suite focal verde.
+**Commit**: `plan(T2.1): audit residual license/upsell surfaces`.
+
+### T2.2 Verificación headless del renderer
+
+Lanzar la app headless (recipe AGENTS.md: build renderer+main, Playwright `_electron`, TEST_MODE=1, xvfb-run) y verificar con una appdb limpia:
+1. Connection type picker muestra los 12 DBs premium **sin candado**.
+2. Conectar SQLite → pestañas Import/Backup sin UpgradePanel; resultado editable.
+3. Título de ventana sin "Free Version" ni "Free Trial".
+4. Cero notys/modales de trial en el primer arranque.
+
+**Aceptación**: los 4 checks observados (screenshots/logs en /tmp/opencode). Sin commit si no hay cambios; si aparece algo roto, fix mínimo + commit `plan(T2.2): <fix>`.
+
+---
+
+## Sección 3 — Empaquetado
+
+### T3.1 Deshabilitar auto-update del binario propio
+
+**Contexto**: `electron-updater` consume releases de upstream; un build modificado sería sobrescrito por la release oficial community.
+**Pasos**:
+1. Localizar el wiring del updater (handlers/menu: grep `checkForUpdates|autoUpdater|electron-updater` en `src/` y `src-commercial/`; hay vendors propios: `PickyMacUpdater`, themeHandlers, pluginHandlers).
+2. Decidir mecanismo mínimo: deshabilitar la verificación automática + el item de menú "Check for Updates", o repuntar feed a un repo propio. Preferir deshabilitar (menos superficie).
+3. Verificar build (`pnpm build:esbuild`) y spec/handler afectado si existe.
+
+**Aceptación**: arranque del binario sin check automático; menú sin la entrada (o feed repuntado); build verde.
+**Commit**: `plan(T3.1): disable automatic updates for self-built binaries`.
+
+---
+
+## Sección 4 — Verificación final
+
+### T4.1 Suites en verde
+- Focal de licencias + `pnpm test:unit` completa (studio) + ui-kit. Arreglar specs colaterales si las hay.
+**Commit** (si hubo fixes): `plan(T4.1): fix collateral specs for unlocked edition`.
+
+### T4.2 Verificación headless end-to-end
+Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y additionally: export multi-tabla abre sin panel de upgrade; ER diagram / AI shell listan como plugins disponibles (sin key de modelo aún, solo que no estén gateados).
+
+### T4.3 Build AppImage + smoke (opcional)
+`cd apps/studio && pnpm electron:build --linux AppImage`; smoke con la skill `release-qa` o chequeo manual mínimo (abre, conecta SQLite, un premium DB en el picker).
+
+---
+
+## Sección 5 — Git workspaces reemplazando Cloud workspaces (último)
+
+### Análisis de factibilidad
+
+**Estado actual**: `IWorkspace { id, type: 'local'|'cloud', name, ... }` con `LocalWorkspace.id = -1`. Workspaces cloud viven en el módulo Vuex `credentials` (`WSWithClient[]`) y cada uno trae un `CloudClient` clonado por workspace que sincroniza contra el servicio hosted (controllers: Workspaces/Queries/QueryFolders/Connections/ConnectionFolders/Audits/UsedQueries/Memberships/AccessGrants/Plugins). Todas las tablas appdb están scopeadas por `workspaceId` (migración 20211007). UI: `WorkspaceSidebar`, account button cuando `workspaceId > 0`, DataManager usa scope `local` vs workspace.
+
+**Diseño propuesto — workspace tipo Git**:
+- El usuario elige/abre un **directorio de repo Git** (diálogo nativo) → queda registrado como workspace de trabajo con `type: 'git'` (o reemplazando la noción cloud en la UI).
+- **Grupos = directorios** del repo; **scripts = archivos** (`.sql` u otros texto) dentro.
+- Operaciones: listar árbol (grupos+archivos); abrir script → pestaña enlazada al archivo; **guardar** escribe + `git add` + commit ("Update <path>"); **nuevo** crea archivo en el grupo elegido + commit ("Add <group>/<name>"); **eliminar/borrar durante el trabajo** → `git rm`/delete + commit ("Delete <path>"). Renombres detectados vía `git status`.
+- Commit local siempre; `git push` opcional (credential helper del usuario) — "enviar un commit para subir los archivos" se satisface con add+commit y, si hay remote configurado, push.
+- **Implementación**: proceso main tiene Node completo → servicio `GitWorkspaceService` en `src/backend/` usando `child_process` contra el binario `git` (cero deps nuevas; alternativa simple-git si hiciera falta plumbing fino). Renderer: módulo Vuex `gitWorkspaces` + UI sobre WorkspaceSidebar/picker.
+- **Riesgos**: concurrencia (dos ventanas commiteando — serializar con una cola en main), repos grandes (listado lazy por directorio), archivos binarios/no-texto (tratar como opacos: abrir solo si es texto), credenciales de push (delegar al git del sistema).
+
+**Tareas** (desglosar al llegar; cada una pequeña):
+- [ ] T5.1 Diseño fino: contrato `IGitWorkspaceService` + mapeo sobre las superficies que hoy consumen `cloudClient` para queries/tabs (investigar QueriesController/UsedQueriesController y TabModule) — documento de diseño en el commit.
+- [ ] T5.2 `GitWorkspaceService` en main (init/open repo, listTree, readFile, writeFile, deleteFile, status, commit, push opcional) con cola de serialización + specs unit con repos temporales.
+- [ ] T5.3 IPC handlers + módulo Vuex `gitWorkspaces` (estado: repo path, grupos, archivos, dirty).
+- [ ] T5.4 UI: picker de carpeta nativo, entrada "Git repository" en el sidebar de workspaces, árbol grupos/scripts con acciones nuevo/renombrar/eliminar + commit message por operación.
+- [ ] T5.5 Integración editor: abrir script → pestaña file-backed; save = escribir+commit; indicador dirty/sincronizado.
+- [ ] T5.6 Retirar paths cloud de la UI (WorkspaceSidebar account, canAccessCloudWorkspaces gates) dejando LocalWorkspace + Git.
+- [ ] T5.7 Verificación: specs + headless (crear repo temporal en /tmp, crear grupo, agregar script, editar, borrar, ver commits con `git log`).
+
+---
+
+## Registro de ejecución
+
+| Fecha | Tarea | Commit | Notas |
+|---|---|---|---|
+| 2026-12-14 | T0.1 | — | install (39.7s) + lib:build ok; baseline focal: **7 files / 72 tests passed** en 5.08s |
+| 2026-12-14 | T0.2 | este commit | docs + puntero AGENTS.md |
+
+Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
