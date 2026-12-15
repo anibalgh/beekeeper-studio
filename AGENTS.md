@@ -77,6 +77,10 @@ Build (`pnpm build` in `apps/studio`), then launch `dist/main.js` with Playwrigh
 - `origin` = `anibalgh/beekeeper-studio` — the working fork; local `master` tracks it. Push feature branches here.
 - `upstream` = `beekeeper-studio/beekeeper-studio` — fetch from here to sync with main.
 
+## @doci release pipeline
+
+Pushing a commit to `master` whose message contains `@doci` triggers `.github/workflows/doci-release.yml`: it builds the Windows NSIS installer and the Linux deb + AppImage on GitHub Actions and attaches them to a release tagged `doci-<short-sha>` (title = commit subject, body = full commit message). Releases land on `origin` (the working fork), via the workflow's GITHUB_TOKEN. Only the head commit of a push is inspected. `release-published.yml` skips `doci-*` tags (it mirrors to paid infrastructure — R2, apt/rpm repos, Slack — the fork has no credentials for).
+
 ## Active project: unlocked edition (self-built, all features)
 
 Make a self-built binary run 100% ultimate without a license, later replacing Cloud workspaces with Git-backed ones. **Resume protocol lives in `UNLOCKED-EDITION-PLAN.md`** — read it first when continuing this work; state is the checkboxes + `git log` (`plan(T<id>): …` commits). Reference analysis: `UNLOCKED-EDITION-ANALYSIS.md`. One commit per task, code + checkbox together.

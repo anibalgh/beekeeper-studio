@@ -1,5 +1,11 @@
 name: Release - Publish Channels
 
+# "@doci release" publishes commit-triggered releases on the fork; this
+# pipeline mirrors releases to paid infrastructure (R2 bucket, apt/rpm
+# repos, Slack) the fork has no credentials for, so doci-* tags are
+# skipped here and the release assets simply stay on the repository.
+if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
+
 # Runs when a draft release is published (studio-publish.yml only builds and
 # uploads assets to a draft). Everything user-facing happens here, gated on
 # the manual publish click:
