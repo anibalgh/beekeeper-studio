@@ -53,9 +53,32 @@ try {
   // stub the native folder picker for the rest of the run
   await win.evaluate((dir) => { window.__bksTestOpenDirectory = dir; }, REPO);
 
-  // open the git sidebar tab
-  await win.locator('[title="Git Scripts"]').first().dispatchEvent('click');
-  await win.waitForTimeout(500);
+  // open the git sidebar tab. The rail item toggles the pane, so poll: if the
+  // pane is not visible after a dispatch, dispatch again (self-correcting).
+  let gitTabOpened = false;
+  for (let i = 0; i < 8 && !gitTabOpened; i++) {
+    await win.locator('[title="Git Scripts"]').first().dispatchEvent('click');
+    await win.waitForTimeout(400);
+    gitTabOpened = await win.locator('#tab-git').isVisible().catch(() => false);
+  }
+  results.gitTabOpened = gitTabOpened;
+  if (!gitTabOpened) {
+    // deterministic fallback: drive the store through the Vue instance
+    results.sidebarDiag = await win.evaluate(() => {
+      const el = document.querySelector('#interface');
+      const vm = el && el.__vue__;
+      const store = vm && vm.$store;
+      if (!store) return '(no store on #interface)';
+      store.dispatch('sidebar/setGlobalSidebarActiveItem', 'git');
+      return {
+        activeItem: store.state.sidebar.globalSidebarActiveItem,
+        primarySidebarOpen: store.state.sidebar.primarySidebarOpen,
+      };
+    });
+    await win.waitForTimeout(400);
+    gitTabOpened = await win.locator('#tab-git').isVisible().catch(() => false);
+    results.gitTabOpenedViaStore = gitTabOpened;
+  }
   await win.screenshot({ path: '/tmp/opencode/shots/e2e-01-after-git-icon.png' });
   results.emptyStateVisible = await win.getByText('No Git repository open').isVisible().catch(() => false);
   results.paneText = await win.evaluate(() => {
@@ -83,6 +106,21 @@ try {
   results.fileRowVisible = await win.locator('.git-row[title="one.sql"]').isVisible().catch(() => false);
   results.commitAfterCreate = gitLog().split('\n')[0] ?? '';
 
+  // groups are directories: a nested path in the inline input creates one
+  await hoverHeading(win);
+  await win.locator('[title="New file"]').first().dispatchEvent('click');
+  await win.waitForTimeout(300);
+  await win.locator('.git-input-row input').fill('grp/inside.sql');
+  await win.locator('.git-input-row input').press('Enter');
+  await win.waitForTimeout(1_000);
+  results.groupRowVisible = await win.getByText('grp', { exact: true }).first().isVisible().catch(() => false);
+  results.commitAfterGroupCreate = gitLog().split('\n')[0] ?? '';
+
+  // expanding the group lazily lists its files
+  await win.locator('.git-row', { hasText: 'grp' }).first().dispatchEvent('click');
+  await win.waitForTimeout(800);
+  results.nestedFileRowVisible = await win.locator('.git-row[title="grp/inside.sql"]').isVisible().catch(() => false);
+
   // open the script in the editor: double-click the row
   await win.locator('.git-row[title="one.sql"]').first().dispatchEvent('dblclick');
   await win.waitForTimeout(1_000);
@@ -104,13 +142,20 @@ try {
   await win.waitForTimeout(1_500);
   results.remoteLog = execFileSync('git', ['-C', REMOTE, 'log', '--format=%s', 'main'], { encoding: 'utf8' }).trim();
 
-  // delete the script through the context menu
+  // delete the scripts through the context menu
   await win.locator('.git-row[title="one.sql"]').first().dispatchEvent('contextmenu');
   await win.waitForTimeout(500);
   await win.getByText('Delete', { exact: true }).first().dispatchEvent('click');
   await win.waitForTimeout(1_000);
   results.commitAfterDelete = gitLog().split('\n')[0] ?? '';
   results.fileGone = !fs.existsSync(path.join(REPO, 'one.sql'));
+
+  await win.locator('.git-row[title="grp/inside.sql"]').first().dispatchEvent('contextmenu');
+  await win.waitForTimeout(500);
+  await win.getByText('Delete', { exact: true }).first().dispatchEvent('click');
+  await win.waitForTimeout(1_000);
+  results.commitAfterNestedDelete = gitLog().split('\n')[0] ?? '';
+  results.nestedFileGone = !fs.existsSync(path.join(REPO, 'grp', 'inside.sql'));
 
   // close the repository
   await hoverHeading(win);

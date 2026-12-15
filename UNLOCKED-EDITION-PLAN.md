@@ -173,7 +173,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 - [x] T5.4 UI: picker de carpeta nativo, entrada "Git repository" en el sidebar de workspaces, árbol grupos/scripts con acciones nuevo/renombrar/eliminar + commit message por operación. *2026-12-15: `GitWorkspaceTree.vue` (filas aplanadas, lazy-load por grupo, input inline nuevo/renombrar, menú contexto, push/close, badge branch/dirty/ahead-behind); entrada en el rail GlobalSidebar (pestaña "git") en vez del blob rail de WorkspaceSidebar — éste solo se renderiza en la pantalla de conexión y los repos git no atan a una conexión; mensajes de commit: defaults por operación del servicio (Add/Update/Delete/Rename); headless: gitTabWorks=true; specs componente 13/13*
 - [x] T5.5 Integración editor: abrir script → pestaña file-backed; save = escribir+commit; indicador dirty/sincronizado. *2026-12-15: pestaña query con `context.gitPath`; `matches()` dedupe por path; TabQueryEditor: computed gitFilePath, dirty = texto vs contenido del archivo, Ctrl+S/Save → writeFile+commit, carga asíncrona del archivo al abrir; e2e headless completo (abrir repo, crear, editar+Ctrl+S=commit, push a bare remote, borrar, cerrar) en verde*
 - [x] T5.6 Retirar paths cloud de la UI (WorkspaceSidebar account, canAccessCloudWorkspaces gates) dejando LocalWorkspace + Git. *2026-12-15: retirado `<workspace-sidebar/>` del ConnectionSidebar, `<core-account-button>` del GlobalSidebar y el dispatch `credentials/load` del mount de ConnectionInterface (cero llamadas cloud en la pantalla de conexión); gates `isCloud`/`canAccessCloudWorkspaces` quedan inertes (workspaceId siempre -1); componentes cloud conservados como código muerto; headless: conexión limpia + e2e git verde*
-- [ ] T5.7 Verificación: specs + headless (crear repo temporal en /tmp, crear grupo, agregar script, editar, borrar, ver commits con `git log`).
+- [x] T5.7 Verificación: specs + headless (crear repo temporal en /tmp, crear grupo, agregar script, editar, borrar, ver commits con `git log`). *2026-12-15: e2e headless (`apps/studio/scripts/git-workspaces-e2e.mjs`) en verde: SQLite connect, abrir repo, crear script + grupo anidado (commit por operación), lazy-expand del grupo, editar+Ctrl+S=commit, push a bare remote, borrar ambos, cerrar; suite unit 4121/4126; headless unlocked-check sin regresión*
 
 ---
 
@@ -197,5 +197,6 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 | 2026-12-15 | T5.4 | 0596488d8 | GitWorkspaceTree + rail git; headless gitTabWorks=true; specs 13/13 |
 | 2026-12-15 | T5.5 | d1499f981 | tabs file-backed + save=commit; e2e headless completo verde; suite unit 4121/4126 |
 | 2026-12-15 | T5.6 | (este commit) | paths cloud fuera de la UI; gates inertes; código cloud conservado |
+| 2026-12-15 | T5.7 | (este commit) | e2e headless completo verde (grupos, anidados, push, delete); suite unit 4121/4126 |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
