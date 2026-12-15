@@ -148,6 +148,9 @@ jobs:
       - name: Create or update the release
         env:
           GH_TOKEN: ${{ github.token }}
+          # No checkout in this job: gh infers the target repo from the git
+          # remote, which doesn't exist here. GH_REPO names it explicitly.
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.detect.outputs.tag }}
           TITLE: ${{ needs.detect.outputs.title }}
           BODY: ${{ needs.detect.outputs.body }}
