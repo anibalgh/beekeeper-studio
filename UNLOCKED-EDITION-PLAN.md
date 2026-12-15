@@ -26,7 +26,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] T1.1 `keysToStatus()` fuerza ultimate con key sintetizada — *2026-12-14, focal 76/76*
 - [x] T1.2 No crear la TrialLicense automática al arrancar — *2026-12-14, focal 77/77*
 - [x] T2.1 Auditoría de superficies residuales (settings/licencia, copos sueltos) — *2026-12-14, todo auto-invocado, sin cambios*
-- [ ] T2.2 Verificación headless del renderer (gates, upsells, título, notys)
+- [x] T2.2 Verificación headless del renderer — *2026-12-15: 0 notys/menciones de trial en primer arranque, título limpio, picker 27 tipos sin locks, conexión SQLite + query + grid OK, 0 upgrade-panels, "Edit Data" visible en footer (screenshot)*
 - [ ] T3.1 Deshabilitar auto-update del binario propio
 - [ ] T4.1 Suite focal + unit completa en verde
 - [ ] T4.2 Verificación headless end-to-end de features desbloqueadas
@@ -181,7 +181,11 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 
 | Fecha | Tarea | Commit | Notas |
 |---|---|---|---|
-| 2026-12-14 | T0.1 | — | install (39.7s) + lib:build ok; baseline focal: **7 files / 72 tests passed** en 5.08s |
-| 2026-12-14 | T0.2 | este commit | docs + puntero AGENTS.md |
+| 2026-12-14 | T0.1 | — | install + lib:build; baseline focal 72/72 |
+| 2026-12-14 | T0.2 | 4b256cc09 | docs + puntero AGENTS.md |
+| 2026-12-14 | T1.1 | 0b46ba103 | keysToStatus fuerza ultimate; focal 76/76 |
+| 2026-12-14 | T1.2 | 8e090408b | sin trial automático; focal 77/77 |
+| 2026-12-14 | T2.1 | 30ae5cab0 | auditoría read-only, veredictos en el plan |
+| 2026-12-15 | T2.2 | este commit | headless: todo en verde (screenshot 04) |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
