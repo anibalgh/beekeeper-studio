@@ -182,13 +182,13 @@ export class GitWorkspaceService {
   }
 
   private async currentBranch(): Promise<string | null> {
-    const out = await this.git(
-      ["rev-parse", "--abbrev-ref", "HEAD"],
-      { allowFailure: true }
-    );
-    const branch = out.trim();
-    // Detached HEAD reports the literal "HEAD"
-    return branch && branch !== "HEAD" ? branch : null;
+    // symbolic-ref reads the HEAD ref itself, so it works on a fresh repo with
+    // no commits yet (unborn HEAD), where rev-parse would fail. Detached HEAD
+    // has no symbolic ref and reports null.
+    const out = await this.git(["symbolic-ref", "--short", "HEAD"], {
+      allowFailure: true,
+    });
+    return out.trim() || null;
   }
 
   private async remoteUrl(): Promise<string | null> {

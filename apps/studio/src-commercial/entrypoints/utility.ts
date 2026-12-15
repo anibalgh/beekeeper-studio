@@ -45,6 +45,7 @@ import { ExtensionRegistryErrorCode, ExtensionRepositoryErrorCode, PluginErrorCo
 
 import * as sms from 'source-map-support'
 import { WorkspaceHandlers } from '@/handlers/workspaceHandlers';
+import { GitWorkspaceHandlers } from '@/handlers/gitWorkspaceHandlers';
 import { ConfigHandlers } from '@/handlers/configHandlers';
 import ExtensionRegistry from '@/services/extension/ExtensionRegistry';
 import globals from '@/common/globals';
@@ -103,6 +104,7 @@ export const handlers: Handlers = {
   ...LockHandlers,
   ...FormatterPresetHandlers,
   ...WorkspaceHandlers,
+  ...GitWorkspaceHandlers,
   ...ConfigHandlers,
   ...(platformInfo.isDevelopment && DevHandlers),
 };

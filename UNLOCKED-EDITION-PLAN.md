@@ -169,7 +169,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 **Tareas** (desglosar al llegar; cada una pequeña):
 - [x] T5.1 Diseño fino: contrato `IGitWorkspaceService` + mapeo sobre las superficies que hoy consumen `cloudClient` para queries/tabs (investigar QueriesController/UsedQueriesController y TabModule) — documento de diseño en el commit. *2026-12-15: `GIT-WORKSPACES-DESIGN.md` (e9aa0c732): contrato IPC `gitWorkspace/*`, grupos=dirs, cola serializada en utility process, ids git negativos, retiro cloud solo de UI*
 - [x] T5.2 `GitWorkspaceService` en main (init/open repo, listTree, readFile, writeFile, deleteFile, status, commit, push opcional) con cola de serialización + specs unit con repos temporales. *2026-12-15: `src/backend/lib/git/GitWorkspaceService.ts` + spec 20/20; bugs corregidos: promisify execFile resuelve {stdout,stderr}; primer push usa `push -u origin HEAD`; default de writeFile distingue Add/Update*
-- [ ] T5.3 IPC handlers + módulo Vuex `gitWorkspaces` (estado: repo path, grupos, archivos, dirty).
+- [x] T5.3 IPC handlers + módulo Vuex `gitWorkspaces` (estado: repo path, grupos, archivos, dirty). *2026-12-15: `src/handlers/gitWorkspaceHandlers.ts` (11 handlers `gitWorkspace/*`, registry module-level por repoPath — un utility process compartido da serialización cross-ventana), módulo Vuex `GitWorkspacesModule` (status/repoPath/branch/remote/dirty/ahead/behind/tree/error; ops re-frescan árbol), specs 15/15; `currentBranch` usa `symbolic-ref` (funciona en HEAD no nacido)*
 - [ ] T5.4 UI: picker de carpeta nativo, entrada "Git repository" en el sidebar de workspaces, árbol grupos/scripts con acciones nuevo/renombrar/eliminar + commit message por operación.
 - [ ] T5.5 Integración editor: abrir script → pestaña file-backed; save = escribir+commit; indicador dirty/sincronizado.
 - [ ] T5.6 Retirar paths cloud de la UI (WorkspaceSidebar account, canAccessCloudWorkspaces gates) dejando LocalWorkspace + Git.
@@ -192,6 +192,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 | 2026-12-15 | T4.2 | (sin cambios) | A/B flag on/off: gating verificado; "No Plugins…" = config plugin system, igual en community |
 | 2026-12-15 | T4.3 | (binario local) | AppImage 349M en dist_electron/; smoke ok |
 | 2026-12-15 | T5.1 | e9aa0c732 | GIT-WORKSPACES-DESIGN.md |
-| 2026-12-15 | T5.2 | (este commit) | GitWorkspaceService + spec 20/20 |
+| 2026-12-15 | T5.2 | e4fb7bca9 | GitWorkspaceService + spec 20/20 |
+| 2026-12-15 | T5.3 | (este commit) | handlers IPC + Vuex gitWorkspaces; suite unit 4108/4112 (4 TableLength pre-existentes) |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).

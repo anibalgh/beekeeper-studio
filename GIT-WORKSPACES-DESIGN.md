@@ -50,9 +50,9 @@ gitWorkspace/initRepo     ({ dir }) → { repoPath }                            
 
 ### 3. Renderer: módulo Vuex `gitWorkspaces`
 
-- Estado: `{ status: 'closed'|'opening'|'open', workspace: IWorkspace|null, branch, remote, dirty, tree }`.
-- Actions: open/close/refreshTree + ops (write/create/delete/rename/push) que re-frescan el árbol tras cada commit.
-- `store/index.ts`: getter `workspace` resuelve también desde `gitWorkspaces` (cuando type==='git'); `isCloud` se queda pero ya no se usa para gating de pago (el gating de cloud workspaces desaparece en T5.6).
+- Estado: `{ status: 'closed'|'opening'|'open', repoPath, branch, remote, dirty, ahead, behind, tree, error }` (implementado: `repoPath` en vez de un `IWorkspace` fabricado; el nombre se deriva por getter).
+- Actions: open/initRepo/close/refreshTree/listDir/refreshStatus + ops (write/create/delete/rename/push) que re-frescan el árbol tras cada commit.
+- `store/index.ts`: getter `workspace` resuelve también desde `gitWorkspaces` (cuando type==='git'); `isCloud` se queda pero ya no se usa para gating de pago (el gating de cloud workspaces desaparece en T5.6). *(T5.3: el módulo se registra como `gitWorkspaces`; los getters root no se tocan aún — se revisitán en T5.6.)*
 
 ### 4. UI (T5.4)
 

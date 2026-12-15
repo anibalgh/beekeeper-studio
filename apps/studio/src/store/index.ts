@@ -43,6 +43,7 @@ import { WebPluginManagerStatus } from '@/services/plugin'
 import { MenuBarModule } from './modules/MenuBarModule'
 import { PluginsModule, PluginsState } from './modules/plugins'
 import { VimStoreModule } from './modules/VimStoreModule'
+import { GitWorkspacesModule, GitWorkspacesState } from './modules/GitWorkspacesModule'
 import { pluralize } from '@/vendor/pluralize'
 
 
@@ -137,6 +138,9 @@ export interface State {
 
   /** Set by VueX module. */
   tableLengths?: TableLengthState
+
+  /** Set by VueX module. */
+  gitWorkspaces?: GitWorkspacesState
 }
 
 Vue.use(Vuex)
@@ -164,6 +168,7 @@ const store = new Vuex.Store<State>({
     plugins: PluginsModule,
     vim: VimStoreModule,
     tableLengths: TableLengthModule,
+    gitWorkspaces: GitWorkspacesModule,
   },
   state: {
     connection: new ElectronUtilityConnectionClient(),
