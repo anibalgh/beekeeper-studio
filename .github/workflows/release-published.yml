@@ -1,8 +1,8 @@
 name: Release - Publish Channels
 
-# "@doci release" publishes commit-triggered releases on the fork; this
+# "Publicar release" publishes commit-triggered releases on the fork; this
 # pipeline mirrors releases to paid infrastructure (R2 bucket, apt/rpm
-# repos, Slack) the fork has no credentials for, so doci-* tags are
+# repos, Slack) the fork has no credentials for, so publicar-* tags are
 # skipped here and the release assets simply stay on the repository.
 
 # Runs when a draft release is published (studio-publish.yml only builds and
@@ -57,7 +57,7 @@ env:
 
 jobs:
   notify_start:
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
+    if: ${{ !startsWith(github.event.release.tag_name, 'publicar-') }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Git repository
@@ -73,7 +73,7 @@ jobs:
   # rather than the release's prerelease checkbox, so a mis-flagged publish
   # can't ship a beta to stable channels.
   identify_channel:
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
+    if: ${{ !startsWith(github.event.release.tag_name, 'publicar-') }}
     runs-on: ubuntu-24.04
     outputs:
       channel: ${{ steps.extract_channel.outputs.channel }}
@@ -86,7 +86,7 @@ jobs:
         run: bash ./.github/scripts/extract_channel.sh "${TAG#v}"
 
   mirror_downloads:
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }} && (github.event_name == 'release' || inputs.mirror)
+    if: ${{ !startsWith(github.event.release.tag_name, 'publicar-') }} && (github.event_name == 'release' || inputs.mirror)
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Git repository
@@ -124,7 +124,7 @@ jobs:
 
   publish_repositories:
     needs: identify_channel
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }} && (github.event_name == 'release' || inputs.repositories) && needs.identify_channel.outputs.channel == 'latest'
+    if: ${{ !startsWith(github.event.release.tag_name, 'publicar-') }} && (github.event_name == 'release' || inputs.repositories) && needs.identify_channel.outputs.channel == 'latest'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Git repository
@@ -200,7 +200,7 @@ jobs:
 
   publish_snapcraft:
     needs: identify_channel
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }} && (github.event_name == 'release' || inputs.snap)
+    if: ${{ !startsWith(github.event.release.tag_name, 'publicar-') }} && (github.event_name == 'release' || inputs.snap)
     runs-on: ubuntu-latest
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.snapcraft_token }}
@@ -240,7 +240,7 @@ jobs:
 
   notify_result:
     needs: [identify_channel, mirror_downloads, publish_repositories, publish_snapcraft]
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }} && always()
+    if: ${{ !startsWith(github.event.release.tag_name, 'publicar-') }} && always()
     runs-on: ubuntu-24.04
     env:
       RESULTS: "identify_channel:${{ needs.identify_channel.result }} mirror_downloads:${{ needs.mirror_downloads.result }} publish_repositories:${{ needs.publish_repositories.result }} publish_snapcraft:${{ needs.publish_snapcraft.result }}"

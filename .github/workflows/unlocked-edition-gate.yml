@@ -6,7 +6,7 @@ name: "Unlocked edition gate"
 # title/menus, working query + git tab, no license traces. The check script
 # exits non-zero when any e_verdict entry is false, which fails this workflow.
 #
-# Not to be confused with doci-release.yml (commit-message-triggered binary
+# Not to be confused with publicar-release.yml (commit-message-triggered binary
 # release pipeline) — this gate runs on every master push.
 
 on:
@@ -40,7 +40,7 @@ jobs:
 
       # ImageOS identifies the runner image (e.g. ubuntu22), so caches never
       # cross runner image versions: node_modules holds native modules compiled
-      # for one exact image. Key format matches doci-release.yml so the two
+      # for one exact image. Key format matches publicar-release.yml so the two
       # workflows can share the cache.
       - name: Compute runner image cache id
         shell: bash

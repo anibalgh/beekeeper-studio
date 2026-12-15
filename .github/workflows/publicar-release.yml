@@ -1,10 +1,10 @@
-name: "@doci release"
+name: "Publicar release"
 
 # Commit-message-triggered release pipeline.
 #
-# Pushing a commit to master whose message contains "@doci" builds the
+# Pushing a commit to master whose message contains "publicar" builds the
 # Windows installer and the Linux packages (deb + AppImage) and attaches
-# them to a release tagged doci-<short-sha>, titled after the commit
+# them to a release tagged publicar-<short-sha>, titled after the commit
 # subject and described by the full commit message.
 #
 # Releases land on the repository this workflow runs in (the working
@@ -12,7 +12,7 @@ name: "@doci release"
 # push is inspected: pushing several commits at once triggers at most
 # one release, for the newest one.
 #
-# release-published.yml skips doci-* tags: it mirrors releases to paid
+# release-published.yml skips publicar-* tags: it mirrors releases to paid
 # infrastructure (R2 bucket, apt/rpm repos, Slack) the fork has no
 # credentials for.
 
@@ -25,12 +25,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: doci-release-${{ github.sha }}
+  group: publicar-release-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   detect:
-    name: Detect @doci commit
+    name: Detect publicar commit
     runs-on: ubuntu-22.04
     outputs:
       triggered: ${{ steps.trigger.outputs.triggered }}
@@ -47,12 +47,12 @@ jobs:
           # head_commit.message is null on force-pushes and new branches;
           # the checked-out HEAD is the pushed commit either way.
           MSG=$(git log -1 --format=%B HEAD)
-          if [[ "$MSG" == *"@doci"* ]]; then
+          if [[ "$MSG" == *"publicar"* ]]; then
             echo "triggered=true" >> "$GITHUB_OUTPUT"
           else
             echo "triggered=false" >> "$GITHUB_OUTPUT"
           fi
-          echo "tag=doci-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tag=publicar-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
           {
             echo "title<<DOCI_TITLE"
             git log -1 --format=%s HEAD
@@ -125,7 +125,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: doci-${{ matrix.os }}
+          name: publicar-${{ matrix.os }}
           path: |
             apps/studio/dist_electron/*.exe
             apps/studio/dist_electron/*.deb
@@ -141,7 +141,7 @@ jobs:
       - name: Download built binaries
         uses: actions/download-artifact@v7
         with:
-          pattern: doci-*
+          pattern: publicar-*
           path: dist
           merge-multiple: true
 
