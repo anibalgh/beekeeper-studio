@@ -86,8 +86,7 @@ jobs:
         run: bash ./.github/scripts/extract_channel.sh "${TAG#v}"
 
   mirror_downloads:
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
-    if: github.event_name == 'release' || inputs.mirror
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }} && (github.event_name == 'release' || inputs.mirror)
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Git repository
@@ -124,9 +123,8 @@ jobs:
           AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
 
   publish_repositories:
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     needs: identify_channel
-    if: (github.event_name == 'release' || inputs.repositories) && needs.identify_channel.outputs.channel == 'latest'
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }} && (github.event_name == 'release' || inputs.repositories) && needs.identify_channel.outputs.channel == 'latest'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Git repository
@@ -201,9 +199,8 @@ jobs:
           AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
 
   publish_snapcraft:
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     needs: identify_channel
-    if: github.event_name == 'release' || inputs.snap
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }} && (github.event_name == 'release' || inputs.snap)
     runs-on: ubuntu-latest
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.snapcraft_token }}
@@ -242,9 +239,8 @@ jobs:
           snapcraft promote beekeeper-studio --from-channel "latest/edge" --to-channel "latest/stable" --yes
 
   notify_result:
-    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     needs: [identify_channel, mirror_downloads, publish_repositories, publish_snapcraft]
-    if: always()
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }} && always()
     runs-on: ubuntu-24.04
     env:
       RESULTS: "identify_channel:${{ needs.identify_channel.result }} mirror_downloads:${{ needs.mirror_downloads.result }} publish_repositories:${{ needs.publish_repositories.result }} publish_snapcraft:${{ needs.publish_snapcraft.result }}"
