@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
-import { LicenseKey } from "@/common/appdb/models/LicenseKey";
+import { LicenseKey, UNLOCKED_EDITION } from "@/common/appdb/models/LicenseKey";
 import { LicenseHandlers } from "@/handlers/licenseHandlers";
 import { OfflineLicense } from "@/backend/lib/OfflineLicense";
 import { TestOrmConnection } from "@tests/lib/TestOrmConnection";
@@ -100,6 +100,18 @@ describe("LicenseHandlers", () => {
       // The handler should fall back to database licenses
       expect(result.length).toBe(1);
       expect(result[0].licenseType).toBe("TrialLicense");
+    });
+  });
+
+  describe("license/startTrialIfNeverStarted", () => {
+    it("does not create a trial row when the edition is unlocked", async () => {
+      // Premise of this spec: the unlocked flag must be on.
+      expect(UNLOCKED_EDITION).toBe(true);
+
+      const started = await LicenseHandlers["license/startTrialIfNeverStarted"]();
+
+      expect(started).toBe(false);
+      expect(await LicenseKey.count()).toBe(0);
     });
   });
 

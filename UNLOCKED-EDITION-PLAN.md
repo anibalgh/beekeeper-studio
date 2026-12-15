@@ -24,7 +24,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] T0.1 Entorno base instalado y specs de licencia en verde — *2026-12-14*
 - [x] T0.2 Documentos de análisis y plan — *2026-12-14*
 - [x] T1.1 `keysToStatus()` fuerza ultimate con key sintetizada — *2026-12-14, focal 76/76*
-- [ ] T1.2 No crear la TrialLicense automática al arrancar
+- [x] T1.2 No crear la TrialLicense automática al arrancar — *2026-12-14, focal 77/77*
 - [ ] T2.1 Auditoría de superficies residuales (settings/licencia, copos sueltos)
 - [ ] T2.2 Verificación headless del renderer (gates, upsells, título, notys)
 - [ ] T3.1 Deshabilitar auto-update del binario propio

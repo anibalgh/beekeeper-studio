@@ -1,6 +1,6 @@
 import { OfflineLicense } from "@/backend/lib/OfflineLicense";
 import { ConnectionState } from "@/common/appdb/Connection";
-import { LicenseKey } from "@/common/appdb/models/LicenseKey";
+import { LicenseKey, UNLOCKED_EDITION } from "@/common/appdb/models/LicenseKey";
 import { TransportLicenseKey } from "@/common/transport";
 import { LicenseStatus } from "@/lib/license";
 import { InstallationId } from "@/common/appdb/models/installation_id";
@@ -20,6 +20,8 @@ export const LicenseHandlers: ILicenseHandlers = {
     await LicenseKey.createTrialLicense();
   },
   "license/startTrialIfNeverStarted": async function () {
+    // Unlocked edition: every install runs as ultimate, there is no trial.
+    if (UNLOCKED_EDITION) return false;
     // A license file overrides everything, so there's nothing to trial.
     // (load() always returns an object; only a readable file gives a key.)
     if (OfflineLicense.load()?.toLicenseKey()) return false
