@@ -4,7 +4,6 @@ name: Release - Publish Channels
 # pipeline mirrors releases to paid infrastructure (R2 bucket, apt/rpm
 # repos, Slack) the fork has no credentials for, so doci-* tags are
 # skipped here and the release assets simply stay on the repository.
-if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
 
 # Runs when a draft release is published (studio-publish.yml only builds and
 # uploads assets to a draft). Everything user-facing happens here, gated on
@@ -58,6 +57,7 @@ env:
 
 jobs:
   notify_start:
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Git repository
@@ -73,6 +73,7 @@ jobs:
   # rather than the release's prerelease checkbox, so a mis-flagged publish
   # can't ship a beta to stable channels.
   identify_channel:
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     runs-on: ubuntu-24.04
     outputs:
       channel: ${{ steps.extract_channel.outputs.channel }}
@@ -85,6 +86,7 @@ jobs:
         run: bash ./.github/scripts/extract_channel.sh "${TAG#v}"
 
   mirror_downloads:
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     if: github.event_name == 'release' || inputs.mirror
     runs-on: ubuntu-24.04
     steps:
@@ -122,6 +124,7 @@ jobs:
           AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
 
   publish_repositories:
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     needs: identify_channel
     if: (github.event_name == 'release' || inputs.repositories) && needs.identify_channel.outputs.channel == 'latest'
     runs-on: ubuntu-24.04
@@ -198,6 +201,7 @@ jobs:
           AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
 
   publish_snapcraft:
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     needs: identify_channel
     if: github.event_name == 'release' || inputs.snap
     runs-on: ubuntu-latest
@@ -238,6 +242,7 @@ jobs:
           snapcraft promote beekeeper-studio --from-channel "latest/edge" --to-channel "latest/stable" --yes
 
   notify_result:
+    if: ${{ !startsWith(github.event.release.tag_name, 'doci-') }}
     needs: [identify_channel, mirror_downloads, publish_repositories, publish_snapcraft]
     if: always()
     runs-on: ubuntu-24.04

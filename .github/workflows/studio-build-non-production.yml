@@ -22,8 +22,11 @@ jobs:
 
     strategy:
       matrix:
-        # Pull requests only build Linux x64; pushes to master build every platform.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '["macos-15", "ubuntu-22.04", "windows-2022", "ubuntu-22.04-arm", "windows-11-arm"]') }}
+        # Pull requests only build Linux x64; pushes to master build every
+        # platform. The fork drops the macOS leg: it is cancelled while queued
+        # on this repo's runner plan, and the fork ships Windows+Linux binaries
+        # only (see .github/workflows/doci-release.yml).
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '["ubuntu-22.04", "windows-2022", "ubuntu-22.04-arm", "windows-11-arm"]') }}
 
     env:
       # node-gyp uses Python to build native modules from source.
