@@ -79,7 +79,7 @@ Build (`pnpm build` in `apps/studio`), then launch `dist/main.js` with Playwrigh
 
 ## Publicar release pipeline
 
-Pushing a commit to `master` whose message contains `publicar` triggers `.github/workflows/publicar-release.yml`: it builds the Windows NSIS installer and the Linux deb + AppImage on GitHub Actions and attaches them to a release tagged `publicar-<short-sha>` (title = commit subject, body = full commit message). Releases land on `origin` (the working fork), via the workflow's GITHUB_TOKEN. Only the head commit of a push is inspected. `release-published.yml` skips `publicar-*` tags (it mirrors to paid infrastructure — R2, apt/rpm repos, Slack — the fork has no credentials for). The trigger word is plain text (not `@doci`, which GitHub renders as a user mention/tag).
+Pushing a commit to `master` whose message contains `publicar` triggers `.github/workflows/publicar-release.yml`: it builds the Windows NSIS installer and the Linux deb, RPM y AppImage on GitHub Actions and attaches them to a release tagged `publicar-<short-sha>` (title = commit subject, body = full commit message). Releases land on `origin` (the working fork), via the workflow's GITHUB_TOKEN. Only the head commit of a push is inspected. `release-published.yml` skips `publicar-*` tags (it mirrors to paid infrastructure — R2, apt/rpm repos, Slack — the fork has no credentials for). The trigger word is plain text (not `@doci`, which GitHub renders as a user mention/tag).
 
 ## Active project: unlocked edition (self-built, all features)
 

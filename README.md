@@ -9,7 +9,7 @@
 > How this fork differs from upstream Beekeeper Studio:
 > - **Unlocked edition**: the license gate is patched (`UNLOCKED_EDITION`), so every premium feature is enabled without a license — no trial notification, no upgrade panels, no license entries in the menus, all connection types available.
 > - **Git workspaces replace Cloud workspaces**: scripts live in a git repository of your choice (the "Git Scripts" sidebar tab), with per-operation commits and push delegating credentials to the system git. No Beekeeper account involved.
-> - **Self-built releases**: pushing a commit to `master` whose message contains the word `publicar` builds the Windows NSIS installer plus the Linux deb and AppImage, and attaches them to a `publicar-<short-sha>` GitHub release (title = commit subject, body = full commit message).
+> - **Self-built releases**: pushing a commit to `master` whose message contains the word `publicar` builds the Windows NSIS installer plus the Linux deb, RPM and AppImage, and attaches them to a `publicar-<short-sha>` GitHub release (title = commit subject, body = full commit message).
 > - **Regression gate**: every push to `master` runs the headless unlocked-edition verification (`.github/workflows/unlocked-edition-gate.yml`).
 >
 > Task log and design notes: `UNLOCKED-EDITION-PLAN.md`, `GIT-WORKSPACES-DESIGN.md`. Contributor guidance: `AGENTS.md`.

@@ -3,9 +3,9 @@ name: "Publicar release"
 # Commit-message-triggered release pipeline.
 #
 # Pushing a commit to master whose message contains "publicar" builds the
-# Windows installer and the Linux packages (deb + AppImage) and attaches
-# them to a release tagged publicar-<short-sha>, titled after the commit
-# subject and described by the full commit message.
+# Windows installer and the Linux packages (deb + RPM + AppImage) and
+# attaches them to a release tagged publicar-<short-sha>, titled after the
+# commit subject and described by the full commit message.
 #
 # Releases land on the repository this workflow runs in (the working
 # fork), using the workflow's GITHUB_TOKEN. Only the head commit of a
@@ -89,6 +89,10 @@ jobs:
         if: contains(matrix.os, 'ubuntu')
         run: sudo gem install fpm -v 1.17.0
 
+      - name: Install rpm packaging tool (linux)
+        if: contains(matrix.os, 'ubuntu')
+        run: sudo apt-get install -y rpm
+
       # ImageOS identifies the runner image (e.g. ubuntu22, win22), so caches
       # never cross runner image versions: node_modules holds native modules
       # compiled for one exact image. pnpm links get broken on windows when
@@ -116,9 +120,9 @@ jobs:
         if: contains(matrix.os, 'windows')
         run: pnpm run electron:build --publish never --win nsis
 
-      - name: Build Electron app (Linux deb + AppImage)
+      - name: Build Electron app (Linux deb + RPM + AppImage)
         if: contains(matrix.os, 'ubuntu')
-        run: pnpm run electron:build --publish never --linux appimage deb
+        run: pnpm run electron:build --publish never --linux appimage deb rpm
         env:
           USE_SYSTEM_FPM: true
 
@@ -129,6 +133,7 @@ jobs:
           path: |
             apps/studio/dist_electron/*.exe
             apps/studio/dist_electron/*.deb
+            apps/studio/dist_electron/*.rpm
             apps/studio/dist_electron/*.AppImage
           if-no-files-found: error
 

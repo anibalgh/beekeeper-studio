@@ -9,7 +9,7 @@
 > Diferencias de este fork respecto a Beekeeper Studio upstream:
 > - **Edición desbloqueada**: el control de licencia está parcheado (`UNLOCKED_EDITION`), por lo que todas las funciones premium están habilitadas sin licencia — sin notificación de prueba, sin paneles de actualización, sin entradas de licencia en los menús, todos los tipos de conexión disponibles.
 > - **Workspaces git en lugar de Cloud workspaces**: los scripts viven en un repositorio git de tu elección (pestaña lateral "Git Scripts"), con commit por operación y push que delega las credenciales al git del sistema. Sin cuenta de Beekeeper.
-> - **Binarios auto-construidos**: hacer push de un commit a `master` cuyo mensaje contenga la palabra `publicar` compila el instalador NSIS de Windows más el deb y el AppImage de Linux, y los adjunta a un release de GitHub `publicar-<short-sha>` (título = asunto del commit, cuerpo = mensaje completo).
+> - **Binarios auto-construidos**: hacer push de un commit a `master` cuyo mensaje contenga la palabra `publicar` compila el instalador NSIS de Windows más el deb, el RPM y el AppImage de Linux, y los adjunta a un release de GitHub `publicar-<short-sha>` (título = asunto del commit, cuerpo = mensaje completo).
 > - **Gate de regresión**: cada push a `master` ejecuta la verificación headless de la edición desbloqueada (`.github/workflows/unlocked-edition-gate.yml`).
 >
 > Registro de tareas y notas de diseño: `UNLOCKED-EDITION-PLAN.md`, `GIT-WORKSPACES-DESIGN.md`. Guía para contribuidores: `AGENTS.md`.
