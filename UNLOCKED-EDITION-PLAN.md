@@ -199,5 +199,6 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 | 2026-12-15 | T5.6 | (este commit) | paths cloud fuera de la UI; gates inertes; código cloud conservado |
 | 2026-12-15 | T5.7 | (este commit) | e2e headless completo verde (grupos, anidados, push, delete); suite unit 4121/4126 |
 | 2026-12-15 | T5.x | (este commit) | plan completo: todas las tareas de todas las secciones marcadas |
+| 2026-12-15 | post-plan | (este commit) | rastros de licencia fuera del GUI: Help "Manage License Keys" y Dev "DEV Switch License State" gateados por UNLOCKED_EDITION; verificación headless de las 11 paid features (scripts/unlocked-edition-check.mjs); specs de menú +2 |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).

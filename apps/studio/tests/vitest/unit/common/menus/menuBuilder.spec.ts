@@ -52,4 +52,20 @@ describe("MenuBuilder help menu", () => {
       mocks.unlocked = false;
     }
   });
+
+  it("offers license key management on the licensed edition", () => {
+    mocks.unlocked = false;
+    const ids = helpMenuIds({ ...windows, isMsi: false });
+    expect(ids).toContain("enter-license");
+  });
+
+  it("hides license key management when the edition is unlocked", () => {
+    mocks.unlocked = true;
+    try {
+      const ids = helpMenuIds({ ...windows, isMsi: false });
+      expect(ids).not.toContain("enter-license");
+    } finally {
+      mocks.unlocked = false;
+    }
+  });
 });

@@ -47,7 +47,8 @@ export default class extends DefaultMenu {
       submenu: [
         this.menuItems.reload,
         this.menuItems.simulatePlatform,
-        this.menuItems.licenseState,
+        // License-state switching is meaningless in the unlocked edition
+        ...(UNLOCKED_EDITION ? [] : [this.menuItems.licenseState]),
         this.menuItems.themePlayground,
       ],
     }
@@ -73,7 +74,8 @@ export default class extends DefaultMenu {
         { type: 'separator' },
         // Moved to Beekeeper Studio menu for mac
         ...(!this.platformInfo.isMac ? [this.menuItems.about] : []),
-        this.menuItems.enterLicense,
+        // The unlocked edition has no license keys to manage
+        ...(UNLOCKED_EDITION ? [] : [this.menuItems.enterLicense]),
       ]
     };
 
