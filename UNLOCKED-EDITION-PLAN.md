@@ -25,7 +25,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] T0.2 Documentos de análisis y plan — *2026-12-14*
 - [x] T1.1 `keysToStatus()` fuerza ultimate con key sintetizada — *2026-12-14, focal 76/76*
 - [x] T1.2 No crear la TrialLicense automática al arrancar — *2026-12-14, focal 77/77*
-- [ ] T2.1 Auditoría de superficies residuales (settings/licencia, copos sueltos)
+- [x] T2.1 Auditoría de superficies residuales (settings/licencia, copos sueltos) — *2026-12-14, todo auto-invocado, sin cambios*
 - [ ] T2.2 Verificación headless del renderer (gates, upsells, título, notys)
 - [ ] T3.1 Deshabilitar auto-update del binario propio
 - [ ] T4.1 Suite focal + unit completa en verde
@@ -86,7 +86,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 
 ## Sección 2 — Auditoría del renderer
 
-### T2.1 Superficies residuales
+### T2.1 Superficies residuales ✅
 
 Revisar y decidir (dejar documentado en el commit si se cambia o se decide dejar):
 1. Pestaña/sección de licencia en settings (`LicenseInformation`, `EnterLicenseModal` en `src/components/ultimate/`) — ¿queda accesible mostrando la key sintetizada? ¿ocultar entrada?
@@ -96,6 +96,20 @@ Revisar y decidir (dejar documentado en el commit si se cambia o se decide dejar
 
 **Aceptación**: lista de superficies con veredicto (auto-ok / parche mínimo); cambios si los hubiera + suite focal verde.
 **Commit**: `plan(T2.1): audit residual license/upsell surfaces`.
+
+#### Veredictos (auditoría 2026-12-14, solo lectura — sin cambios de código)
+
+| Superficie | Mecanismo | Veredicto |
+|---|---|---|
+| JsonViewer upsell | `v-if="isCommunity"` (JsonViewer.vue:68) | ✅ auto-oculto |
+| TabPluginShell / AiShellUpsell | `showUpsell = isCommunity && bks-*` (TabPluginShell.vue:142) | ✅ auto-oculto |
+| UpgradeRequiredModal | todos los emissores de `AppEvent.upgradeModal` (TabQueryEditor, ExportModal, forms de conexión, CoreTabs, WorkspaceSidebar, FavoriteList, NewWorkspaceButton, menú nativo) confluyen en `showModal()` que guarda `if (isCommunity)` — doble candado | ✅ nunca abre |
+| ConnectionUpsellCard | padre: `v-if="!isUltimate \|\| isTrial"` (ConnectionInterface.vue:265) | ✅ auto-oculto |
+| UpgradeAlert.vue | sin importers — componente muerto preexistente | ⚪ dejar (harmless) |
+| EnterLicenseModal ("Manage License Keys") | renderizado siempre en App.vue, abierto desde menú; con edition desbloqueada muestra lista vacía + form | ✅ **dejar**: superficie legítima de gestión; si se registra una key real después, funciona y se muestra |
+| recordPaidFeatureUse | bookkeeping local (no sale de la máquina) | ✅ dejar |
+| updateWindowTitle | `isTrial && isUltimate` / `isCommunity` → ambos falsos con key sintetizada | ✅ título limpio |
+| NotificationManager upsell toast | solo se contiene mientras `blockingDialog` está puesto (diálogos trial/lifetime, que no disparan) | ✅ auto |
 
 ### T2.2 Verificación headless del renderer
 
