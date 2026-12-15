@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Beekeeper Studio is a cross-platform SQL editor and database manager built with Electron, Vue.js 2, and TypeScript. It supports 15+ databases and offers both community (GPLv3) and paid editions.
 
+> **This repository is the DarkSite-X fork** (in-app edition message: *DarkSite-X (Completa)*, version 6.3.6). It runs 100% of the paid features without a license (the `UNLOCKED_EDITION` gate synthesizes an ultimate status), replaces Cloud workspaces with Git-backed ones, and self-builds Windows/Linux binaries via the `publicar`-triggered release pipeline (see `AGENTS.md`). Task history: `UNLOCKED-EDITION-PLAN.md`.
+
 ## Architecture
 
 ### Monorepo Structure

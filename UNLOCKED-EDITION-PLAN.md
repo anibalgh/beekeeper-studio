@@ -227,5 +227,6 @@ Tareas manejables, una por commit, cada una verificada antes de marcarla. Orden:
 | 2026-12-15 | T6.3 | (este commit) | officialDisabled=false; registry oficial habilitado (probe store); plugins bundled verificados en binario empaquetado (AI Shell tab+contenido, ER Diagram tab+UI); tests config+plugins verdes |
 | 2026-12-15 | T6.2 | (este commit) | bump 6.3.5 → 6.3.6; frozen-lockfile OK; asset local 6.3.6 |
 | 2026-12-15 | T6.1 | (este commit) | `BKS_LINUX_TARGETS` en electron-builder-config + script raíz `bks:build` fija appimage,deb; build local sale 0 y produce AppImage |
+| 2026-12-15 | post-plan | (este commit) | Documentación y marca del fork: README.md/README-es.md con sección del fork (edición desbloqueada, git workspaces, pipeline `publicar`, gate CI); CLAUDE.md nota de fork; GUI: línea de versión de la pantalla de conexión → "DarkSite-X (Completa) 6.3.6" y panel About nativo copyright "DarkSite-X (Completa)". Análisis de botón de licencia residual: ninguna superficie alcanzable en el build actual (todos los upsells gateados por isCommunity/isUltimate/isTrial/isCloud = falsos; barrido headless exhaustivo 0 hits) |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
