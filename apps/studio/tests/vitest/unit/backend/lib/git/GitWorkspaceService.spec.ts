@@ -1,0 +1,215 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { execFileSync } from "child_process";
+import { GitWorkspaceService, GitError } from "@/backend/lib/git/GitWorkspaceService";
+
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
+}
+
+describe("GitWorkspaceService", () => {
+  let repoDir: string;
+  let remoteDir: string;
+  let svc: GitWorkspaceService;
+
+  beforeAll(() => {
+    repoDir = fs.mkdtempSync(path.join(os.tmpdir(), "bks-git-ws-"));
+    remoteDir = fs.mkdtempSync(path.join(os.tmpdir(), "bks-git-remote-"));
+    git(repoDir, "init", "--initial-branch=main");
+    git(repoDir, "config", "commit.gpgsign", "false");
+    svc = new GitWorkspaceService(repoDir);
+  });
+
+  afterAll(() => {
+    fs.rmSync(repoDir, { recursive: true, force: true });
+    fs.rmSync(remoteDir, { recursive: true, force: true });
+  });
+
+  beforeEach(() => {
+    // clean tracked + untracked state between tests (repo may have no commits yet)
+    try {
+      git(repoDir, "rm", "-rq", "--", ".");
+    } catch {
+      // nothing tracked yet
+    }
+    git(repoDir, "clean", "-fdx");
+  });
+
+  describe("repo lifecycle", () => {
+    it("detects git repos", async () => {
+      expect(await GitWorkspaceService.isGitRepo(repoDir)).toBe(true);
+      expect(await GitWorkspaceService.isGitRepo(os.tmpdir())).toBe(false);
+    });
+
+    it("init() creates a repo", async () => {
+      const dir = path.join(os.tmpdir(), `bks-git-init-${Date.now()}`);
+      try {
+        const created = await GitWorkspaceService.init(dir);
+        expect(await GitWorkspaceService.isGitRepo(created)).toBe(true);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("open() reports branch and dirty state", async () => {
+      await svc.writeFile("scripts/hello.sql", "select 1;");
+      const info = await svc.open();
+      expect(info.repoPath).toBe(path.resolve(repoDir));
+      expect(info.branch).toBeTruthy();
+      expect(info.remote).toBeNull();
+      expect(info.dirty).toEqual([]);
+    });
+  });
+
+  describe("file operations", () => {
+    it("createFile writes and commits", async () => {
+      const result = await svc.createFile("group-a/one.sql", "select 1;");
+      expect(result.commit).toBeTruthy();
+      expect(fs.readFileSync(path.join(repoDir, "group-a/one.sql"), "utf8")).toBe("select 1;");
+      const log = git(repoDir, "log", "--format=%s");
+      expect(log).toContain("Add group-a/one.sql");
+    });
+
+    it("createFile refuses to overwrite", async () => {
+      await svc.createFile("dup.sql", "a");
+      await expect(svc.createFile("dup.sql", "b")).rejects.toThrow(GitError);
+      expect(fs.readFileSync(path.join(repoDir, "dup.sql"), "utf8")).toBe("a");
+    });
+
+    it("writeFile updates and commits; identical content is a no-op", async () => {
+      await svc.writeFile("note.txt", "v1");
+      const updated = await svc.writeFile("note.txt", "v2");
+      expect(updated.commit).toBeTruthy();
+      expect(fs.readFileSync(path.join(repoDir, "note.txt"), "utf8")).toBe("v2");
+
+      const same = await svc.writeFile("note.txt", "v2");
+      expect(same.commit).toBeNull();
+    });
+
+    it("deleteFile removes and commits", async () => {
+      await svc.writeFile("gone.sql", "x");
+      const result = await svc.deleteFile("gone.sql");
+      expect(result.commit).toBeTruthy();
+      expect(fs.existsSync(path.join(repoDir, "gone.sql"))).toBe(false);
+      const log = git(repoDir, "log", "--format=%s");
+      expect(log).toContain("Delete gone.sql");
+    });
+
+    it("deleteFile fails on missing file", async () => {
+      await expect(svc.deleteFile("nope.sql")).rejects.toThrow(/not found/i);
+    });
+
+    it("renameFile moves and commits", async () => {
+      await svc.writeFile("old-name.sql", "select 2;");
+      const result = await svc.renameFile("old-name.sql", "new-name.sql");
+      expect(result.commit).toBeTruthy();
+      expect(fs.existsSync(path.join(repoDir, "old-name.sql"))).toBe(false);
+      expect(fs.readFileSync(path.join(repoDir, "new-name.sql"), "utf8")).toBe("select 2;");
+    });
+
+    it("renameFile refuses to clobber an existing target", async () => {
+      await svc.writeFile("src-a.txt", "a");
+      await svc.writeFile("src-b.txt", "b");
+      await expect(svc.renameFile("src-a.txt", "src-b.txt")).rejects.toThrow(GitError);
+    });
+
+    it("readFile returns text content", async () => {
+      await svc.writeFile("read-me.txt", "hola");
+      expect(await svc.readFile("read-me.txt")).toBe("hola");
+    });
+
+    it("readFile refuses binary files", async () => {
+      const abs = path.join(repoDir, "blob.bin");
+      fs.writeFileSync(abs, Buffer.from([0x00, 0x01, 0x02]));
+      await expect(svc.readFile("blob.bin")).rejects.toThrow(/[Bb]inary/);
+      fs.rmSync(abs);
+    });
+
+    it("readFile fails on missing file", async () => {
+      await expect(svc.readFile("missing.sql")).rejects.toThrow(/not found/i);
+    });
+
+    it("rejects paths that escape the repo", async () => {
+      await expect(svc.readFile("../../etc/passwd")).rejects.toThrow(/escapes/i);
+      await expect(svc.writeFile("../outside.txt", "x")).rejects.toThrow(/escapes/i);
+    });
+  });
+
+  describe("tree listing", () => {
+    it("lists groups and files per directory", async () => {
+      await svc.writeFile("alpha/one.sql", "1");
+      await svc.writeFile("alpha/two.sql", "2");
+      await svc.writeFile("beta/three.sql", "3");
+      await svc.writeFile("root.txt", "r");
+
+      const root = await svc.listTree();
+      expect(root.groups.sort()).toEqual(["alpha", "beta"]);
+      expect(root.files.map((f) => f.path)).toEqual(["root.txt"]);
+
+      const alpha = await svc.listTree("alpha");
+      expect(alpha.groups).toEqual([]);
+      expect(alpha.files.map((f) => f.path).sort()).toEqual(["alpha/one.sql", "alpha/two.sql"]);
+    });
+
+    it("missing directory lists empty", async () => {
+      const listing = await svc.listTree("no-such-dir");
+      expect(listing).toEqual({ groups: [], files: [] });
+    });
+  });
+
+  describe("status and push", () => {
+    const removeOrigin = () => {
+      try {
+        git(repoDir, "remote", "remove", "origin");
+      } catch {
+        // no origin configured
+      }
+    };
+
+    it("status reports clean state", async () => {
+      await svc.writeFile("committed.sql", "x");
+      const status = await svc.status();
+      expect(status.dirty).toEqual([]);
+      expect(status.ahead).toBe(0);
+      expect(status.behind).toBe(0);
+    });
+
+    it("push updates a remote", async () => {
+      removeOrigin();
+      git(os.tmpdir(), "init", "--bare", remoteDir);
+      git(repoDir, "remote", "add", "origin", remoteDir);
+
+      await svc.writeFile("pushed.sql", "select 3;");
+      const result = await svc.push();
+      expect(result.ok).toBe(true);
+
+      const remoteLog = git(remoteDir, "log", "--format=%s", "main");
+      expect(remoteLog).toContain("Add pushed.sql");
+
+      removeOrigin();
+    });
+
+    it("push failure is reported, not thrown", async () => {
+      removeOrigin();
+      git(repoDir, "remote", "add", "origin", "/nonexistent/remote/path.git");
+      const result = await svc.push();
+      expect(result.ok).toBe(false);
+      expect(result.error).toBeTruthy();
+      removeOrigin();
+    });
+  });
+
+  describe("serialization", () => {
+    it("concurrent writes to the same repo all land", async () => {
+      const writes = Array.from({ length: 8 }, (_, i) =>
+        svc.writeFile(`parallel/file-${i}.sql`, `select ${i};`)
+      );
+      const results = await Promise.all(writes);
+      expect(results.every((r) => r.commit)).toBe(true);
+      const listing = await svc.listTree("parallel");
+      expect(listing.files).toHaveLength(8);
+    });
+  });
+});

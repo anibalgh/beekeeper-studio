@@ -167,8 +167,8 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 - **Riesgos**: concurrencia (dos ventanas commiteando — serializar con una cola en main), repos grandes (listado lazy por directorio), archivos binarios/no-texto (tratar como opacos: abrir solo si es texto), credenciales de push (delegar al git del sistema).
 
 **Tareas** (desglosar al llegar; cada una pequeña):
-- [ ] T5.1 Diseño fino: contrato `IGitWorkspaceService` + mapeo sobre las superficies que hoy consumen `cloudClient` para queries/tabs (investigar QueriesController/UsedQueriesController y TabModule) — documento de diseño en el commit.
-- [ ] T5.2 `GitWorkspaceService` en main (init/open repo, listTree, readFile, writeFile, deleteFile, status, commit, push opcional) con cola de serialización + specs unit con repos temporales.
+- [x] T5.1 Diseño fino: contrato `IGitWorkspaceService` + mapeo sobre las superficies que hoy consumen `cloudClient` para queries/tabs (investigar QueriesController/UsedQueriesController y TabModule) — documento de diseño en el commit. *2026-12-15: `GIT-WORKSPACES-DESIGN.md` (e9aa0c732): contrato IPC `gitWorkspace/*`, grupos=dirs, cola serializada en utility process, ids git negativos, retiro cloud solo de UI*
+- [x] T5.2 `GitWorkspaceService` en main (init/open repo, listTree, readFile, writeFile, deleteFile, status, commit, push opcional) con cola de serialización + specs unit con repos temporales. *2026-12-15: `src/backend/lib/git/GitWorkspaceService.ts` + spec 20/20; bugs corregidos: promisify execFile resuelve {stdout,stderr}; primer push usa `push -u origin HEAD`; default de writeFile distingue Add/Update*
 - [ ] T5.3 IPC handlers + módulo Vuex `gitWorkspaces` (estado: repo path, grupos, archivos, dirty).
 - [ ] T5.4 UI: picker de carpeta nativo, entrada "Git repository" en el sidebar de workspaces, árbol grupos/scripts con acciones nuevo/renombrar/eliminar + commit message por operación.
 - [ ] T5.5 Integración editor: abrir script → pestaña file-backed; save = escribir+commit; indicador dirty/sincronizado.
@@ -191,5 +191,7 @@ Repetir T2.2 sobre el **build de producción** (`pnpm build` en apps/studio) y a
 | 2026-12-15 | T4.1 | efa4bbc21, 4ca39267c | 4073/4077; 4 TableLength pre-existentes (locale es_CR) |
 | 2026-12-15 | T4.2 | (sin cambios) | A/B flag on/off: gating verificado; "No Plugins…" = config plugin system, igual en community |
 | 2026-12-15 | T4.3 | (binario local) | AppImage 349M en dist_electron/; smoke ok |
+| 2026-12-15 | T5.1 | e9aa0c732 | GIT-WORKSPACES-DESIGN.md |
+| 2026-12-15 | T5.2 | (este commit) | GitWorkspaceService + spec 20/20 |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
