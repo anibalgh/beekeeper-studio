@@ -299,12 +299,12 @@ describe("GitWorkspaceTree.vue", () => {
       });
       await Vue.nextTick();
 
-      const emitted: string[] = [];
-      const listener = (path: string) => emitted.push(path);
+      const emitted: any[] = [];
+      const listener = (payload: any) => emitted.push(payload);
       wrapper.vm.$root.$on(AppEvent.openGitFile, listener);
 
       wrapper.vm.openFile({ relPath: "alpha/one.sql" } as any);
-      expect(emitted).toEqual(["alpha/one.sql"]);
+      expect(emitted).toEqual([{ repoPath: "/tmp/repo", relPath: "alpha/one.sql" }]);
 
       wrapper.vm.$root.$off(AppEvent.openGitFile, listener);
     });

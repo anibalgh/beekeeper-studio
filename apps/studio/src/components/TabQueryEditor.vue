@@ -817,10 +817,15 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
       query() {
         return this.fullQuery || this.savedQueries.find((q) => q.id === this.tab.queryId) || this.blankQuery
       },
-      /** Repo-relative path when this tab is backed by a file in the active
-       *  git workspace; null for regular query tabs. */
+      /** Repo-relative path when this tab is backed by a file in a git
+       *  workspace; null for regular query tabs. */
       gitFilePath(): string | null {
-        return this.tab.context?.gitPath ?? null
+        return (this.tab.context as any)?.gitPath ?? null
+      },
+      /** Repository backing this tab's file (see gitFilePath); null for
+       *  regular query tabs and legacy tabs opened before multi-repo. */
+      gitRepoPath(): string | null {
+        return (this.tab.context as any)?.gitRepoPath ?? null
       },
       queryId() {
         return this.query.id
@@ -1587,6 +1592,7 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
         const relPath = this.gitFilePath
         try {
           await this.$store.dispatch('gitWorkspaces/writeFile', {
+            repoPath: this.gitRepoPath,
             relPath,
             content: this.unsavedText,
           })
@@ -1961,7 +1967,7 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
       async loadGitFile() {
         const relPath = this.gitFilePath
         try {
-          const content = await this.$store.dispatch('gitWorkspaces/readFile', { relPath })
+          const content = await this.$store.dispatch('gitWorkspaces/readFile', { repoPath: this.gitRepoPath, relPath })
           if (this.gitFilePath !== relPath) return // the tab was re-pointed while loading
           this.unsavedText = content
           this.originalText = content

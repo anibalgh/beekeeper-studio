@@ -1330,15 +1330,15 @@ export default Vue.extend({
       }
     },
     /**
-     * Open a file from the active git-backed workspace as a query tab. The tab
-     * carries the repo-relative path in `context`; TabQueryEditor loads the
-     * file content and turns Save into a git commit.
+     * Open a file from a git-backed workspace as a query tab. The tab carries
+     * the repository and the repo-relative path in `context`; TabQueryEditor
+     * loads the file content and turns Save into a git commit.
      */
-    async openGitFile(relPath: string) {
+    async openGitFile({ repoPath, relPath }: { repoPath: string, relPath: string }) {
       const tab = {} as TransportOpenTab
       tab.tabType = 'query'
       tab.title = relPath.split('/').pop()
-      tab.context = { gitPath: relPath }
+      tab.context = { gitRepoPath: repoPath, gitPath: relPath }
       tab.unsavedChanges = false
 
       const existing = this.tabItems.find((t) => matches(t, tab))

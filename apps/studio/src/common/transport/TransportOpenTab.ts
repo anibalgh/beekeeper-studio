@@ -9,6 +9,14 @@ export type PluginTabType = 'plugin-base' | 'plugin-shell';
 export type CoreTabType = 'query' | 'table' | 'table-properties' | 'settings' | 'table-builder' | 'backup' | 'import-export-database' | 'restore' | 'import-table' | 'shell'
 export type TabType = CoreTabType | PluginTabType
 
+/** Identity of a git-backed query tab: the repository it lives in plus the
+ *  repo-relative path of the file. Both parts are needed: two repositories can
+ *  hold the same relative path. */
+export interface GitTabContext {
+  gitRepoPath?: string | null
+  gitPath: string
+}
+
 const pickable = ['title', 'tabType', 'unsavedChanges', 'unsavedQueryText', 'tableName', 'schemaName', 'context']
 
 export interface TransportOpenTab<Context = {}> extends Transport {
@@ -195,15 +203,19 @@ export function matches(obj: TransportOpenTab, other: TransportOpenTab): boolean
       // we store export state in the store, so don't want multiple open
       // at a time.
       return obj.tabType === 'import-export-database'
-    case 'query':
-      // git-backed query tabs carry their repo-relative path in context; the
-      // path, not a query id, is the identity
-      if ((other.context as any)?.gitPath != null) {
+    case 'query': {
+      // git-backed query tabs carry their identity in context: the (repo, path)
+      // pair, not a query id. Two repos can hold the same relative path.
+      const otherCtx = other.context as Partial<GitTabContext>
+      const objCtx = obj.context as Partial<GitTabContext>
+      if (otherCtx?.gitPath != null) {
         return obj.tabType === 'query' &&
-          (obj.context as any)?.gitPath === (other.context as any).gitPath
+          objCtx?.gitPath === otherCtx.gitPath &&
+          (objCtx?.gitRepoPath ?? null) === (otherCtx.gitRepoPath ?? null)
       }
       return (obj.queryId === other.queryId && !_.isNil(obj.queryId) && !_.isNil(other.queryId)) ||
         (obj.usedQueryId === other.usedQueryId && !_.isNil(obj.usedQueryId) && !_.isNil(other.usedQueryId))
+    }
     case 'backup':
       return obj.tabType === 'backup';
     case 'restore':

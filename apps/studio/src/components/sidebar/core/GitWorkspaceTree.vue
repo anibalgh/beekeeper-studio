@@ -414,7 +414,7 @@ export default Vue.extend({
     },
 
     openFile(row: FileRow) {
-      this.$root.$emit(AppEvent.openGitFile, row.relPath)
+      this.$root.$emit(AppEvent.openGitFile, { repoPath: this.repoPath, relPath: row.relPath })
     },
 
     // ---- file operations -------------------------------------------------

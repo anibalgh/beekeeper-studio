@@ -72,6 +72,29 @@ describe('TransportOpenTab.matches', () => {
     })
   })
 
+  describe('git-backed query tabs', () => {
+    function gitTab(repoPath: string | null, gitPath: string) {
+      return buildTab({ context: { gitRepoPath: repoPath, gitPath } as any })
+    }
+
+    it('matches when both the repository and the path are equal', () => {
+      expect(matches(gitTab('/tmp/repo-a', 'scripts/x.sql'), gitTab('/tmp/repo-a', 'scripts/x.sql'))).toBe(true)
+    })
+
+    it('does not match the same relative path in different repositories', () => {
+      expect(matches(gitTab('/tmp/repo-a', 'scripts/x.sql'), gitTab('/tmp/repo-b', 'scripts/x.sql'))).toBe(false)
+    })
+
+    it('does not match a git tab against a plain query tab', () => {
+      expect(matches(gitTab('/tmp/repo-a', 'x.sql'), buildTab({ queryId: 5 }))).toBe(false)
+      expect(matches(buildTab({ queryId: 5 }), gitTab('/tmp/repo-a', 'x.sql'))).toBe(false)
+    })
+
+    it('legacy git tabs without a repoPath match each other by path', () => {
+      expect(matches(gitTab(null, 'x.sql'), gitTab(null, 'x.sql'))).toBe(true)
+    })
+  })
+
   describe('workspace scoping', () => {
     it('does not match when workspaceIds differ', () => {
       const a = buildTab({ queryId: 5, workspaceId: 1 })
