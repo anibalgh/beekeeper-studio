@@ -182,6 +182,8 @@ export default Vue.extend({
     this.notifyFreeTrial()
     this.interval = setInterval(this.notifyFreeTrial, globals.trialNotificationInterval)
     this.$store.dispatch('licenses/updateAll');
+    // Reopen the git repositories left open by the previous session
+    this.$store.dispatch('gitWorkspaces/restore')
     this.licenseInterval = setInterval(
       () => {
         log.debug('license check - interval')

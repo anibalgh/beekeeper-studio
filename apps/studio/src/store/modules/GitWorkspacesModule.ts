@@ -1,12 +1,18 @@
 import { Module } from "vuex";
 import { State as RootState } from "../index";
 import Vue from "vue";
+import rawLog from "@bksLogger";
 import type {
   GitCommitResult,
   GitOpenInfo,
   GitStatus,
   GitTreeListing,
 } from "@/backend/lib/git/GitWorkspaceService";
+
+const log = rawLog.scope("gitWorkspaces");
+
+/** user_setting key holding the JSON array of open repository paths */
+export const OPEN_REPOS_SETTING_KEY = "gitWorkspace.openRepos";
 
 /** Per-repository state; one entry per open repository, keyed by resolved repoPath. */
 export interface GitRepoState {
@@ -155,6 +161,7 @@ export const GitWorkspacesModule: Module<GitWorkspacesState, RootState> = {
       try {
         const info = await Vue.prototype.$util.send("gitWorkspace/open", { repoPath });
         context.commit("setRepoOpened", info);
+        await context.dispatch("persistOpenRepos");
         await context.dispatch("refreshTree", { repoPath: info.repoPath });
       } catch (error: any) {
         context.commit("setError", error?.message ?? String(error));
@@ -168,6 +175,7 @@ export const GitWorkspacesModule: Module<GitWorkspacesState, RootState> = {
       try {
         const info = await Vue.prototype.$util.send("gitWorkspace/initRepo", { dir });
         context.commit("setRepoOpened", info);
+        await context.dispatch("persistOpenRepos");
         await context.dispatch("refreshTree", { repoPath: info.repoPath });
       } catch (error: any) {
         context.commit("setError", error?.message ?? String(error));
@@ -183,6 +191,59 @@ export const GitWorkspacesModule: Module<GitWorkspacesState, RootState> = {
         // closing is best-effort; state resets regardless
       }
       context.commit("setRepoClosed", repoPath);
+      await context.dispatch("persistOpenRepos");
+    },
+
+    /** Persist the list of open repositories so the next launch restores it.
+     *  Best-effort: a persistence failure never blocks the session. */
+    async persistOpenRepos(context): Promise<void> {
+      try {
+        await Vue.prototype.$util.send("appdb/setting/set", {
+          key: OPEN_REPOS_SETTING_KEY,
+          value: JSON.stringify(context.state.openOrder),
+        });
+      } catch (error) {
+        log.debug("failed to persist open git repositories", error);
+      }
+    },
+
+    /** Reopen the repositories persisted by a previous session (first launch:
+     *  nothing). Dead paths (deleted/moved) are skipped and pruned from
+     *  persistence; the first surviving repository becomes the active one. */
+    async restore(context): Promise<void> {
+      let saved: string[] = [];
+      try {
+        const setting = await Vue.prototype.$util.send("appdb/setting/get", {
+          key: OPEN_REPOS_SETTING_KEY,
+        });
+        const raw = setting?.value;
+        if (typeof raw === "string" && raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) saved = parsed.filter((p) => typeof p === "string");
+        }
+      } catch (error) {
+        log.debug("failed to read persisted git repositories", error);
+        return;
+      }
+      if (!saved.length) return;
+
+      const opened: string[] = [];
+      for (const repoPath of saved) {
+        try {
+          await context.dispatch("open", { repoPath });
+          opened.push(repoPath);
+        } catch (error) {
+          log.debug("skipping unopenable git repository on restore", repoPath, error);
+        }
+      }
+      if (opened.length && opened.length < saved.length) {
+        // some paths died: openOrder now holds only the survivors, so writing
+        // it back prunes the dead ones
+        await context.dispatch("persistOpenRepos");
+      }
+      if (opened.length) {
+        context.commit("setActiveRepo", opened[0]);
+      }
     },
 
     /** Re-read the root-level listing after a commit or external change. */

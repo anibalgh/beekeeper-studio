@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import Vuex from "vuex";
 import Vue from "vue";
-import { GitWorkspacesModule, GitWorkspacesState } from "@/store/modules/GitWorkspacesModule";
+import { GitWorkspacesModule, GitWorkspacesState, OPEN_REPOS_SETTING_KEY } from "@/store/modules/GitWorkspacesModule";
 
 Vue.use(Vuex);
 
@@ -28,11 +28,14 @@ function openInfo(repoPath: string, overrides: Record<string, any> = {}) {
 }
 
 function sendByHandler(responses: Record<string, any>) {
+  // persistence writes are best-effort in the module; default them to a no-op
+  // so every open/close test passes the unexpected-handler tripwire
+  const all: Record<string, any> = { "appdb/setting/set": undefined, ...responses };
   mockSend.mockImplementation(async (handler: string, args: any) => {
-    if (!(handler in responses)) {
+    if (!(handler in all)) {
       throw new Error(`unexpected handler: ${handler} args=${JSON.stringify(args)}`);
     }
-    const value = responses[handler];
+    const value = all[handler];
     return typeof value === "function" ? value(args) : value;
   });
 }
@@ -390,6 +393,86 @@ describe("GitWorkspacesModule", () => {
       await store.dispatch("gitWorkspaces/open", { repoPath: "/home/user/scripts/" });
       expect(store.getters["gitWorkspaces/workspaceName"]).toBe("scripts");
       expect(store.getters["gitWorkspaces/isDirty"]).toBe(false);
+    });
+  });
+
+  describe("persistence / restore", () => {
+    it("open and close persist the open order", async () => {
+      sendByHandler({
+        "gitWorkspace/open": (args: any) => openInfo(args.repoPath),
+        "gitWorkspace/listTree": { groups: [], files: [] },
+        "gitWorkspace/status": STATUS,
+        "gitWorkspace/close": undefined,
+      });
+
+      const store = buildStore();
+      await store.dispatch("gitWorkspaces/open", { repoPath: "/tmp/repo-a" });
+      await store.dispatch("gitWorkspaces/open", { repoPath: "/tmp/repo-b" });
+      expect(mockSend).toHaveBeenCalledWith("appdb/setting/set", {
+        key: OPEN_REPOS_SETTING_KEY,
+        value: JSON.stringify(["/tmp/repo-a", "/tmp/repo-b"]),
+      });
+
+      await store.dispatch("gitWorkspaces/close", { repoPath: "/tmp/repo-b" });
+      expect(mockSend).toHaveBeenCalledWith("appdb/setting/set", {
+        key: OPEN_REPOS_SETTING_KEY,
+        value: JSON.stringify(["/tmp/repo-a"]),
+      });
+    });
+
+    it("restore reopens persisted repositories and activates the first", async () => {
+      sendByHandler({
+        "appdb/setting/get": { value: JSON.stringify(["/tmp/repo-a", "/tmp/repo-b"]) },
+        "gitWorkspace/open": (args: any) => openInfo(args.repoPath),
+        "gitWorkspace/listTree": { groups: [], files: [] },
+        "gitWorkspace/status": STATUS,
+      });
+
+      const store = buildStore();
+      await store.dispatch("gitWorkspaces/restore");
+
+      expect(store.state.gitWorkspaces.openOrder).toEqual(["/tmp/repo-a", "/tmp/repo-b"]);
+      expect(store.state.gitWorkspaces.activeRepoPath).toBe("/tmp/repo-a");
+    });
+
+    it("restore prunes dead paths from persistence", async () => {
+      sendByHandler({
+        "appdb/setting/get": { value: JSON.stringify(["/tmp/dead", "/tmp/repo-a"]) },
+        "gitWorkspace/open": (args: any) => {
+          if (args.repoPath === "/tmp/dead") throw new Error("not a git repository");
+          return openInfo(args.repoPath);
+        },
+        "gitWorkspace/listTree": { groups: [], files: [] },
+        "gitWorkspace/status": STATUS,
+      });
+
+      const store = buildStore();
+      await store.dispatch("gitWorkspaces/restore");
+
+      expect(store.state.gitWorkspaces.openOrder).toEqual(["/tmp/repo-a"]);
+      expect(mockSend).toHaveBeenCalledWith("appdb/setting/set", {
+        key: OPEN_REPOS_SETTING_KEY,
+        value: JSON.stringify(["/tmp/repo-a"]),
+      });
+    });
+
+    it("restore without a persisted list is a no-op", async () => {
+      sendByHandler({ "appdb/setting/get": null });
+
+      const store = buildStore();
+      await store.dispatch("gitWorkspaces/restore");
+
+      expect(store.state.gitWorkspaces.openOrder).toEqual([]);
+      expect(mockSend).toHaveBeenCalledTimes(1); // only the setting read
+    });
+
+    it("restore with a corrupt setting does not crash", async () => {
+      sendByHandler({ "appdb/setting/get": { value: "not json" } });
+
+      const store = buildStore();
+      await store.dispatch("gitWorkspaces/restore");
+
+      expect(store.state.gitWorkspaces.openOrder).toEqual([]);
     });
   });
 });
