@@ -125,6 +125,13 @@ jobs:
       - name: Build Electron app (Windows installer)
         if: contains(matrix.os, 'windows')
         run: pnpm run electron:build --publish never --win nsis
+        env:
+          # Windows code signing activates automatically when the fork has a
+          # certificate: add WIN_CSC_LINK (base64 .pfx) + WIN_CSC_KEY_PASSWORD
+          # as repo secrets and electron-builder signs with signtool. Empty
+          # (unset) secrets keep the unsigned build.
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
 
       - name: Build Electron app (Linux deb + RPM + AppImage)
         if: contains(matrix.os, 'ubuntu')

@@ -214,8 +214,18 @@ Diseño fino: `MULTI-REPO-GIT-WORKSPACES-DESIGN.md`. Backend sin cambios (el reg
 
 Repo público → GitHub-hosted macOS runners son gratuitos para repos públicos. La pata macOS construye **sin firmar** (el fork no tiene identidad Apple): `CSC_IDENTITY_AUTO_DISCOVERY=false` + `BKS_MAC_NO_NOTARIZE=1` (gate nuevo en `electron-builder-config.js`, default intacto para builds locales con certificado). Gatekeeper pondrá el .dmg en cuarentena (clic derecho → Abrir); documentado en README EN/ES.
 
-- [ ] T8.1 Pata `macos-latest` en `publicar-release.yml` (matrix + step de build `--mac dmg zip` + paths de artifacts dmg/zip) + gate de notarización por env + README EN/ES. Verificación: run real de publicar con el asset .dmg en el release. Commit: `plan(T8.1): macos binaries in the fork release pipeline`
+- [ ] T8.1 Pata `macos-latest` en `publicar-release.yml` (matrix + step de build `--mac dmg zip` + paths de artifacts dmg/zip) + gate de notarización por env + README EN/ES. Verificación: run real de publicar con el asset .dmg en el release. Commit: `plan(T8.1): macos binaries in the fork release pipeline` — *2026-12-16: commit 91f57071e gatilló el run; pendiente de confirmación del watcher (ver registro)*
 - [ ] T8.2 (opcional) Smoke del .dmg en un runner macOS o nota de Gatekeeper en el release notes; decidir si se quiere firma/notarización cuando exista identidad Apple (Sección 9 cubre Windows).
+
+---
+
+## Sección 9 — Firma de código Windows (wiring preparado, 2026-12-16)
+
+El fork no tiene certificado comprado: la firma no se puede verificar end-to-end. Lo que sí se prepara es el wiring para que la firma se active sola cuando exista un certificado, sin cambios de código:
+
+- Contrato electron-builder (verificado en docs): `WIN_CSC_LINK` (ruta o base64 de `.pfx`/`.p12`; fallback `CSC_LINK`) + `WIN_CSC_KEY_PASSWORD` (fallback `CSC_KEY_PASSWORD`). Con secretos vacíos, electron-builder construye sin firmar (comportamiento actual).
+- [x] T9.1 Passthrough de secretos en el step de Windows de `publicar-release.yml` y `studio-build-non-production.yml` + nota en README EN/ES. Verificación: YAML parsea y el próximo run publicar sigue produciendo el instalador sin firmar (secretos vacíos no rompen nada). Commit sin palabra gatillante. — *2026-12-16: wiring en ambos workflows (env `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` desde secretos del repo; vacíos = build sin firmar, comportamiento actual); YAML parsea; nota README EN/ES; prueba a nivel de run queda para el próximo commit publicar*
+- T9.2 (futuro, requiere certificado comprado): agregar secretos al repo, validar exe firmado (signtool / observador de Windows), documentar rotación de certificado.
 
 ## Registro de ejecución
 

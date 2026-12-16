@@ -121,6 +121,12 @@ jobs:
         env:
           SNAPCRAFT_BUILD_ENVIRONMENT: 'lxd'
           USE_SYSTEM_FPM: true
+          # Windows code signing activates automatically when the fork has a
+          # certificate: add WIN_CSC_LINK (base64 .pfx) + WIN_CSC_KEY_PASSWORD
+          # as repo secrets and electron-builder signs with signtool. Empty
+          # (unset) secrets keep the unsigned build.
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
 
         # Build deb for hardlinks testing
       - name: Build Electron app
