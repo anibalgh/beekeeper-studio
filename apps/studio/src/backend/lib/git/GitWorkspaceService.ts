@@ -365,6 +365,34 @@ export class GitWorkspaceService {
     });
   }
 
+  /** Create an empty group (directory) on disk. Git does not track empty dirs,
+   * so it commits once the first file inside is created. */
+  createGroup(relDir: string): Promise<void> {
+    return this.enqueue(async () => {
+      const abs = this.resolveRel(relDir);
+      if (fs.existsSync(abs)) {
+        throw new GitError(`Group already exists: ${relDir}`);
+      }
+      fs.mkdirSync(abs, { recursive: true });
+    });
+  }
+
+  /** Delete a group (directory) and commit removals for any tracked files inside. */
+  deleteGroup(relDir: string, message?: string): Promise<GitCommitResult> {
+    return this.enqueue(async () => {
+      const abs = this.resolveRel(relDir);
+      if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
+        throw new GitError(`Group not found: ${relDir}`);
+      }
+      const tracked = await this.git(["ls-files", "--", `${relDir}/`], { allowFailure: true });
+      await fs.promises.rm(abs, { recursive: true, force: true });
+      if (!tracked.trim()) return { commit: null };
+      await this.git(["add", "-A", "--", relDir]);
+      if (!(await this.hasChanges(relDir))) return { commit: null };
+      return this.commit(message ?? `Delete group ${relDir}`);
+    });
+  }
+
   // ---- sync -------------------------------------------------------------
 
   async status(): Promise<GitStatus> {

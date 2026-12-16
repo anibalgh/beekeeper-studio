@@ -28,6 +28,8 @@ export interface IGitWorkspaceHandlers {
   "gitWorkspace/deleteFile": ({ repoPath, relPath, message }: { repoPath: string, relPath: string, message?: string }) => Promise<GitCommitResult>,
   "gitWorkspace/renameFile": ({ repoPath, from, to, message }: { repoPath: string, from: string, to: string, message?: string }) => Promise<GitCommitResult>,
   "gitWorkspace/renameGroup": ({ repoPath, from, to, message }: { repoPath: string, from: string, to: string, message?: string }) => Promise<GitCommitResult>,
+  "gitWorkspace/createGroup": ({ repoPath, relDir }: { repoPath: string, relDir: string }) => Promise<void>,
+  "gitWorkspace/deleteGroup": ({ repoPath, relDir, message }: { repoPath: string, relDir: string, message?: string }) => Promise<GitCommitResult>,
   "gitWorkspace/status": ({ repoPath }: { repoPath: string }) => Promise<GitStatus>,
   "gitWorkspace/push": ({ repoPath }: { repoPath: string }) => Promise<{ ok: boolean, error?: string }>,
   "gitWorkspace/fetch": ({ repoPath }: { repoPath: string }) => Promise<{ ok: boolean, error?: string }>,
@@ -88,6 +90,14 @@ export const GitWorkspaceHandlers: IGitWorkspaceHandlers = {
   },
   "gitWorkspace/renameGroup": async ({ repoPath, from, to, message }) => {
     return serviceFor(repoPath).renameGroup(from, to, message);
+  },
+
+  "gitWorkspace/createGroup": async ({ repoPath, relDir }) => {
+    return serviceFor(repoPath).createGroup(relDir);
+  },
+
+  "gitWorkspace/deleteGroup": async ({ repoPath, relDir, message }) => {
+    return serviceFor(repoPath).deleteGroup(relDir, message);
   },
 
   "gitWorkspace/status": async ({ repoPath }) => {

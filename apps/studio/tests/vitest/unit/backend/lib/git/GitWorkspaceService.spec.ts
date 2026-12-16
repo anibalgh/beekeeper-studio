@@ -153,6 +153,25 @@ describe("GitWorkspaceService", () => {
       await expect(svc.renameGroup("group-a", "group-b")).rejects.toThrow(GitError);
     });
 
+    it("createGroup creates a directory and refuses duplicates", async () => {
+      await svc.createGroup("queries/nested");
+      expect(fs.statSync(path.join(repoDir, "queries/nested")).isDirectory()).toBe(true);
+      await expect(svc.createGroup("queries/nested")).rejects.toThrow(GitError);
+    });
+
+    it("deleteGroup commits removal of tracked files and removes untracked dirs", async () => {
+      await svc.writeFile("grp/one.sql", "select 1;");
+      const res = await svc.deleteGroup("grp");
+      expect(res.commit).toBeTruthy();
+      expect(fs.existsSync(path.join(repoDir, "grp"))).toBe(false);
+      expect(git(repoDir, "log", "-1", "--format=%s")).toContain("Delete group grp");
+
+      await svc.createGroup("empty-grp");
+      const emptyRes = await svc.deleteGroup("empty-grp");
+      expect(emptyRes.commit).toBeNull();
+      expect(fs.existsSync(path.join(repoDir, "empty-grp"))).toBe(false);
+    });
+
     it("readFile returns text content", async () => {
       await svc.writeFile("read-me.txt", "hola");
       expect(await svc.readFile("read-me.txt")).toBe("hola");

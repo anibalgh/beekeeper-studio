@@ -24,6 +24,12 @@
                 <i class="material-icons">add</i>
               </a>
               <a
+                @click.prevent="startNewGroup('.')"
+                title="New group"
+              >
+                <i class="material-icons">create_new_folder</i>
+              </a>
+              <a
                 @click.prevent="refresh"
                 title="Refresh"
               >
@@ -237,9 +243,9 @@ export default Vue.extend({
       dirListings: {} as Record<string, { groups: string[], files: GitFileEntry[] }>,
       expandedDirs: [] as string[],
       selectedFile: null as string | null,
-      // inline input state: 'new' creates a file, 'rename' moves one,
-      // 'rename-group' moves a directory (group)
-      inputMode: null as 'new' | 'rename' | 'rename-group' | null,
+      // inline input state: 'new' creates a file, 'new-group' creates a folder,
+      // 'rename' moves a file, 'rename-group' moves a directory (group)
+      inputMode: null as 'new' | 'new-group' | 'rename' | 'rename-group' | null,
       inputTarget: null as string | null,
       inputValue: '',
       // per-repository snapshot of the tree state above, saved when the active
@@ -469,8 +475,8 @@ export default Vue.extend({
           expanded,
         })
         if (expanded) this.flatten(childRel, depth + 1, out)
-        if (this.inputMode === 'new' && this.inputTarget === childRel) {
-          out.push(this.inputRow(childRel, depth + 1, 'File name'))
+        if ((this.inputMode === 'new' || this.inputMode === 'new-group') && this.inputTarget === childRel) {
+          out.push(this.inputRow(childRel, depth + 1, this.inputMode === 'new-group' ? 'Group name' : 'File name'))
         }
         if (this.inputMode === 'rename-group' && this.inputTarget === childRel) {
           out.push(this.inputRow(childRel, depth, 'New path'))
@@ -489,9 +495,9 @@ export default Vue.extend({
           out.push(this.inputRow(file.path, depth, 'New path'))
         }
       }
-      if (relDir === '.' && this.inputMode === 'new' && this.inputTarget === '.') {
-        // top-level new-file input renders above the groups
-        out.unshift(this.inputRow('.', 0, 'File name'))
+      if (relDir === '.' && (this.inputMode === 'new' || this.inputMode === 'new-group') && this.inputTarget === '.') {
+        // top-level new-file / new-group input renders above the groups
+        out.unshift(this.inputRow('.', 0, this.inputMode === 'new-group' ? 'Group name' : 'File name'))
       }
     },
 
@@ -524,8 +530,16 @@ export default Vue.extend({
             handler: () => this.startNewFile(row.relPath),
           },
           {
+            name: 'New group…',
+            handler: () => this.startNewGroup(row.relPath),
+          },
+          {
             name: 'Rename…',
             handler: () => this.startRenameGroup(row.relPath),
+          },
+          {
+            name: 'Delete group',
+            handler: () => this.deleteGroup(row.relPath),
           },
         ],
       })
@@ -554,6 +568,13 @@ export default Vue.extend({
 
     startNewFile(relDir: string) {
       this.inputMode = 'new'
+      this.inputTarget = relDir
+      this.inputValue = ''
+      this.$nextTick(() => this.focusInput())
+    },
+
+    startNewGroup(relDir: string) {
+      this.inputMode = 'new-group'
       this.inputTarget = relDir
       this.inputValue = ''
       this.$nextTick(() => this.focusInput())
@@ -602,6 +623,9 @@ export default Vue.extend({
         if (mode === 'new') {
           const relPath = from === '.' ? value : `${from}/${value}`
           await this.$store.dispatch('gitWorkspaces/createFile', { repoPath: this.repoPath, relPath, content: '' })
+        } else if (mode === 'new-group') {
+          const relDir = from === '.' ? value : `${from}/${value}`
+          await this.$store.dispatch('gitWorkspaces/createGroup', { repoPath: this.repoPath, relDir })
         } else if (mode === 'rename-group') {
           await this.$store.dispatch('gitWorkspaces/renameGroup', { repoPath: this.repoPath, from, to: value })
           this.relocateSubtreeState(from, value)
@@ -641,6 +665,28 @@ export default Vue.extend({
       } catch (ex: any) {
         this.$noty.error(ex?.message ?? String(ex))
       }
+    },
+
+    async deleteGroup(relPath: string) {
+      if (!this.repoPath) return
+      try {
+        await this.$store.dispatch('gitWorkspaces/deleteGroup', { repoPath: this.repoPath, relDir: relPath })
+        this.pruneSubtreeState(relPath)
+        await this.refreshExpandedListings()
+      } catch (ex: any) {
+        this.$noty.error(ex?.message ?? String(ex))
+      }
+    },
+
+    pruneSubtreeState(relPath: string) {
+      const isWithin = (p: string) => p === relPath || p.startsWith(`${relPath}/`)
+      this.expandedDirs = this.expandedDirs.filter((d) => !isWithin(d))
+      const listings: Record<string, { groups: string[], files: GitFileEntry[] }> = {}
+      for (const [key, listing] of Object.entries(this.dirListings)) {
+        if (!isWithin(key)) listings[key] = listing
+      }
+      this.dirListings = listings
+      if (this.selectedFile && isWithin(this.selectedFile)) this.selectedFile = null
     },
 
     /** Re-read every expanded group after a mutation (the module refreshes the root only). */

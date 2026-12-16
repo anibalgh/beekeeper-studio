@@ -312,6 +312,18 @@ export const GitWorkspacesModule: Module<GitWorkspacesState, RootState> = {
       return context.dispatch("commitOp", { repoPath, handler: "renameGroup", args: { from, to, message } });
     },
 
+    async createGroup(context, { repoPath, relDir }: { repoPath: string, relDir: string }): Promise<void> {
+      if (!context.state.repos[repoPath]) {
+        throw new Error(`Git workspace is not open: ${repoPath}`);
+      }
+      await Vue.prototype.$util.send("gitWorkspace/createGroup", { repoPath, relDir });
+      await context.dispatch("refreshTree", { repoPath });
+    },
+
+    deleteGroup(context, { repoPath, relDir, message }: { repoPath: string, relDir: string, message?: string }): Promise<GitCommitResult> {
+      return context.dispatch("commitOp", { repoPath, handler: "deleteGroup", args: { relDir, message } });
+    },
+
     /** Push to origin; credentials are resolved by the system git. */
     async push(context, { repoPath }: { repoPath: string }): Promise<{ ok: boolean, error?: string }> {
       if (!context.state.repos[repoPath]) {

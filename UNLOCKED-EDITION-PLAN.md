@@ -282,7 +282,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 - **Verificación**: specs de servicio (pull ff-only, pull divergido falla limpio, fetch actualiza `behind`), módulo y componente; e2e git con bare remote.
 - **Commit**: `plan(T11.1): add fetch and fast-forward pull support to git workspaces`.
 
-### T11.2 Gestión de grupos en `GitWorkspaceTree`: crear carpeta/grupo y eliminar grupo
+### [x] T11.2 Gestión de grupos en `GitWorkspaceTree`: crear carpeta/grupo y eliminar grupo
 - **Archivos**: `GitWorkspaceService.ts`, `gitWorkspaceHandlers.ts`, `GitWorkspacesModule.ts`, `GitWorkspaceTree.vue` (+ specs).
 - **Diseño**:
   - `createGroup(relDir)`: crea el directorio en disco (`fs.mkdirSync(..., { recursive: true })`); git no trackea carpetas vacías, así que aparece inmediatamente en el árbol y se commitea al crear el primer archivo dentro.
@@ -352,6 +352,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T10.2 | 79e474c73 | `GitWorkspaceService.commit()` respeta `user.name`/`user.email` configurados y cae a default solo si faltan (28/28 verdes) |
 | 2026-12-16 | T10.3 | 396ec4b2e | `TabQueryEditor.loadGitFile()` valida `gitRepoPath` + `gitFilePath`; `test:unit` fija `LC_ALL=en_US.UTF-8` (`TableLength.spec` 8/8); scripts `typecheck`/`all:typecheck` agregados; `all:lint` 0 errores |
 | 2026-12-16 | T10.4 | dbff8c4e1 | Auditoría de getters cloud residuales: sin callers vivos en UI; plumbing intacto |
-| 2026-12-16 | T11.1 | (este commit) | `fetch()` y `pull()` (`--ff-only`) en servicio, handlers IPC, módulo Vuex y `GitWorkspaceTree.vue`; 77/77 specs git verdes |
+| 2026-12-16 | T11.1 | ecdc4df88 | `fetch()` y `pull()` (`--ff-only`) en servicio, handlers IPC, módulo Vuex y `GitWorkspaceTree.vue`; 77/77 specs git verdes |
+| 2026-12-16 | T11.2 | (este commit) | `createGroup()` y `deleteGroup()` en servicio, handlers IPC, Vuex y `GitWorkspaceTree.vue` (botón + menú contexto + poda de subtree); 80/80 specs git verdes |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).

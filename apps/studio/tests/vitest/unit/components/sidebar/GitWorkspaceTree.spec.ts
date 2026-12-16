@@ -452,5 +452,38 @@ describe("GitWorkspaceTree.vue", () => {
       expect(mockSend).toHaveBeenCalledWith("gitWorkspace/pull", { repoPath: OPEN_INFO.repoPath });
       expect(mockNotyError).toHaveBeenCalledWith("Not possible to fast-forward");
     });
+
+    it("createGroup and deleteGroup dispatch actions and update tree state", async () => {
+      responses({
+        "gitWorkspace/open": OPEN_INFO,
+        "gitWorkspace/listTree": { groups: ["alpha"], files: [] },
+        "gitWorkspace/status": { branch: "main", ahead: 0, behind: 0, dirty: [] },
+        "gitWorkspace/createGroup": undefined,
+        "gitWorkspace/deleteGroup": { commit: "abc1234" },
+      });
+      const wrapper = mountTree();
+      pickDir.mockReturnValue([OPEN_INFO.repoPath]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+
+      wrapper.vm.startNewGroup(".");
+      wrapper.vm.onInput({ target: { value: "analytics" } } as any);
+      await wrapper.vm.commitInput();
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/createGroup", {
+        repoPath: OPEN_INFO.repoPath,
+        relDir: "analytics",
+      });
+
+      wrapper.vm.expandedDirs = ["alpha", "alpha/sub"];
+      wrapper.vm.selectedFile = "alpha/q.sql";
+      await wrapper.vm.deleteGroup("alpha");
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/deleteGroup", {
+        repoPath: OPEN_INFO.repoPath,
+        relDir: "alpha",
+        message: undefined,
+      });
+      expect(wrapper.vm.expandedDirs).toEqual([]);
+      expect(wrapper.vm.selectedFile).toBeNull();
+    });
   });
 });
