@@ -45,7 +45,9 @@ function mountTree() {
 }
 
 function resetStore() {
-  store.commit("gitWorkspaces/setClosed");
+  store.commit("gitWorkspaces/clearError");
+  store.commit("gitWorkspaces/setRepoClosed", OPEN_INFO.repoPath);
+  store.commit("gitWorkspaces/setActiveRepo", null);
 }
 
 describe("GitWorkspaceTree.vue", () => {
@@ -174,7 +176,7 @@ describe("GitWorkspaceTree.vue", () => {
       expect(wrapper.vm.remote).toBeNull();
       expect(wrapper.find('[title="Push to origin"]').exists()).toBe(false);
 
-      store.commit("gitWorkspaces/setOpened", {
+      store.commit("gitWorkspaces/setRepoOpened", {
         ...OPEN_INFO,
         remote: "git@example.com:repo.git",
       });
@@ -288,9 +290,12 @@ describe("GitWorkspaceTree.vue", () => {
     it("double-clicking a file emits the openGitFile event", async () => {
       const wrapper = await openTree();
       // seed a file row directly through the store tree state
-      store.commit("gitWorkspaces/setTree", {
-        groups: [],
-        files: [{ path: "alpha/one.sql", size: 1, mtimeMs: 0 }],
+      store.commit("gitWorkspaces/setRepoTree", {
+        repoPath: OPEN_INFO.repoPath,
+        tree: {
+          groups: [],
+          files: [{ path: "alpha/one.sql", size: 1, mtimeMs: 0 }],
+        },
       });
       await Vue.nextTick();
 
@@ -310,7 +315,7 @@ describe("GitWorkspaceTree.vue", () => {
         throw new Error(`unexpected handler: ${handler}`);
       });
       const wrapper = mountTree();
-      store.commit("gitWorkspaces/setOpened", OPEN_INFO);
+      store.commit("gitWorkspaces/setRepoOpened", OPEN_INFO);
       wrapper.vm.startNewFile(".");
       wrapper.vm.inputValue = "a.sql";
       await wrapper.vm.commitInput();

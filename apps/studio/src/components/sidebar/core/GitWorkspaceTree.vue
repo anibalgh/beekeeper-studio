@@ -163,9 +163,9 @@
 
 <script lang="ts">
 import Vue from 'vue'
-import { mapState } from 'vuex'
 import { AppEvent } from '@/common/AppEvent'
 import { GitFileEntry } from '@/backend/lib/git/GitWorkspaceService'
+import { GitRepoState } from '@/store/modules/GitWorkspacesModule'
 import ErrorAlert from '@/components/common/ErrorAlert.vue'
 
 interface GroupRow {
@@ -214,9 +214,36 @@ export default Vue.extend({
     }
   },
   computed: {
-    ...mapState('gitWorkspaces', ['status', 'repoPath', 'branch', 'remote', 'dirty', 'ahead', 'behind', 'tree', 'error']),
+    /** State of the active repository; null when nothing is open */
+    repo(): GitRepoState | null {
+      return this.$store.getters['gitWorkspaces/activeRepo']
+    },
     isOpen(): boolean {
-      return this.status === 'open'
+      return !!this.repo
+    },
+    repoPath(): string | null {
+      return this.repo?.repoPath ?? null
+    },
+    remote(): string | null {
+      return this.repo?.remote ?? null
+    },
+    branch(): string | null {
+      return this.repo?.branch ?? null
+    },
+    dirty(): string[] {
+      return this.repo?.dirty ?? []
+    },
+    ahead(): number {
+      return this.repo?.ahead ?? 0
+    },
+    behind(): number {
+      return this.repo?.behind ?? 0
+    },
+    error(): string | null {
+      return this.$store.state.gitWorkspaces.error
+    },
+    tree() {
+      return this.repo?.tree ?? null
     },
     dirtyCount(): number {
       return this.dirty.length
@@ -236,7 +263,7 @@ export default Vue.extend({
     },
     rows(): TreeRow[] {
       const out: TreeRow[] = []
-      if (!this.isOpen) return out
+      if (!this.isOpen || !this.repoPath) return out
       this.flatten('.', 0, out)
       return out
     },
@@ -279,21 +306,24 @@ export default Vue.extend({
     },
 
     async closeRepo() {
-      await this.$store.dispatch('gitWorkspaces/close')
+      if (!this.repoPath) return
+      await this.$store.dispatch('gitWorkspaces/close', { repoPath: this.repoPath })
       this.resetLocalState()
     },
 
     async refresh() {
+      if (!this.repoPath) return
       try {
-        await this.$store.dispatch('gitWorkspaces/refreshTree')
+        await this.$store.dispatch('gitWorkspaces/refreshTree', { repoPath: this.repoPath })
       } catch (ex: any) {
         this.$noty.error(ex?.message ?? String(ex))
       }
     },
 
     async pushRepo() {
+      if (!this.repoPath) return
       try {
-        const result = await this.$store.dispatch('gitWorkspaces/push')
+        const result = await this.$store.dispatch('gitWorkspaces/push', { repoPath: this.repoPath })
         if (!result.ok) {
           this.$noty.error(result.error ?? 'Push failed')
         }
@@ -312,6 +342,7 @@ export default Vue.extend({
     // ---- tree -----------------------------------------------------------
 
     async toggleGroup(relPath: string) {
+      if (!this.repoPath) return
       const idx = this.expandedDirs.indexOf(relPath)
       if (idx >= 0) {
         this.expandedDirs.splice(idx, 1)
@@ -319,7 +350,7 @@ export default Vue.extend({
       }
       this.expandedDirs.push(relPath)
       try {
-        const listing = await this.$store.dispatch('gitWorkspaces/listDir', { relDir: relPath })
+        const listing = await this.$store.dispatch('gitWorkspaces/listDir', { repoPath: this.repoPath, relDir: relPath })
         this.$set(this.dirListings, relPath, listing)
       } catch (ex: any) {
         this.$noty.error(ex?.message ?? String(ex))
@@ -475,12 +506,13 @@ export default Vue.extend({
       try {
         if (mode === 'new') {
           const relPath = from === '.' ? value : `${from}/${value}`
-          await this.$store.dispatch('gitWorkspaces/createFile', { relPath, content: '' })
+          await this.$store.dispatch('gitWorkspaces/createFile', { repoPath: this.repoPath, relPath, content: '' })
         } else if (mode === 'rename-group') {
-          await this.$store.dispatch('gitWorkspaces/renameGroup', { from, to: value })
+          await this.$store.dispatch('gitWorkspaces/renameGroup', { repoPath: this.repoPath, from, to: value })
           this.relocateSubtreeState(from, value)
         } else {
           await this.$store.dispatch('gitWorkspaces/renameFile', {
+            repoPath: this.repoPath,
             from,
             to: value,
           })
@@ -506,8 +538,9 @@ export default Vue.extend({
     },
 
     async deleteFile(relPath: string) {
+      if (!this.repoPath) return
       try {
-        await this.$store.dispatch('gitWorkspaces/deleteFile', { relPath })
+        await this.$store.dispatch('gitWorkspaces/deleteFile', { repoPath: this.repoPath, relPath })
         if (this.selectedFile === relPath) this.selectedFile = null
         await this.refreshExpandedListings()
       } catch (ex: any) {
@@ -517,9 +550,10 @@ export default Vue.extend({
 
     /** Re-read every expanded group after a mutation (the module refreshes the root only). */
     async refreshExpandedListings() {
+      if (!this.repoPath) return
       for (const relDir of [...this.expandedDirs]) {
         try {
-          const listing = await this.$store.dispatch('gitWorkspaces/listDir', { relDir })
+          const listing = await this.$store.dispatch('gitWorkspaces/listDir', { repoPath: this.repoPath, relDir })
           this.$set(this.dirListings, relDir, listing)
         } catch {
           // listing failures surface on the next explicit refresh
