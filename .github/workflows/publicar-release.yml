@@ -3,15 +3,15 @@ name: "Publicar release"
 # Commit-message-triggered release pipeline.
 #
 # Pushing a commit to master whose message contains "publicar" builds the
-# Windows installer, the Linux packages (deb + RPM + AppImage) and the macOS
-# disk image, and attaches them to a release tagged publicar-<short-sha>,
-# titled after the commit subject and described by the full commit message.
+# Windows installer and the Linux packages (deb + RPM + AppImage) and
+# attaches them to a release tagged publicar-<short-sha>, titled after the
+# commit subject and described by the full commit message.
 #
-# The macOS leg builds unsigned: the fork has no Apple developer identity, so
-# BKS_MAC_NO_NOTARIZE=1 skips notarization and CSC_IDENTITY_AUTO_DISCOVERY
-# keeps electron-builder from hunting for a keychain identity. Gatekeeper will
-# quarantine the .dmg on first run (right-click → Open, or
-# `xattr -dr com.apple.quarantine`).
+# No macOS leg: GitHub never assigns macOS runners to this repo's plan —
+# the job sits queued and gets cancelled (~16 min in run 49822593556),
+# and because `release` needs the whole `build` job, a queued macOS leg
+# would block every release. macOS binaries would need a self-hosted
+# macOS runner (see UNLOCKED-EDITION-PLAN.md §8).
 #
 # Releases land on the repository this workflow runs in (the working
 # fork), using the workflow's GITHUB_TOKEN. Only the head commit of a
@@ -79,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-22.04, macos-latest]
+        os: [windows-2022, ubuntu-22.04]
     steps:
       - name: Check out Git repository
         uses: actions/checkout@v5
@@ -139,13 +139,6 @@ jobs:
         env:
           USE_SYSTEM_FPM: true
 
-      - name: Build Electron app (macOS dmg + zip, unsigned)
-        if: contains(matrix.os, 'macos')
-        run: pnpm run electron:build --publish never --mac dmg zip
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          BKS_MAC_NO_NOTARIZE: '1'
-
       - name: Upload artifacts
         uses: actions/upload-artifact@v6
         with:
@@ -155,8 +148,6 @@ jobs:
             apps/studio/dist_electron/*.deb
             apps/studio/dist_electron/*.rpm
             apps/studio/dist_electron/*.AppImage
-            apps/studio/dist_electron/*.dmg
-            apps/studio/dist_electron/*.zip
           if-no-files-found: error
 
   release:

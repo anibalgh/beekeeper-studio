@@ -33,6 +33,8 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] T4.3 Build AppImage + smoke — *2026-12-15: `dist_electron/Beekeeper Studio-6.3.5.AppImage` (349M) construido; smoke headless: app arranca (8 procesos Electron), sin crash*
 - [x] T5.x Git workspaces reemplazando Cloud workspaces (sección 5, al final) — *2026-12-15: completa (T5.1–T5.7). GitWorkspaceService + handlers IPC + módulo Vuex + GitWorkspaceTree + tabs file-backed; cloud retirado de la UI; e2e headless verde; suite unit 4121/4126*
 - [x] Sección 7 — Multi-repo git workspaces (2026-12-16): completa (T7.1–T7.6). Módulo Vuex multi-repo (openOrder/repos/activeRepoPath, repoPath explícito), identidad de pestaña (gitRepoPath, gitPath), selector de repo + estado de árbol por repo, persistencia entre sesiones con poda de paths muertos; suite 4150 passed, e2e git y unlocked-check verdes
+- [x] Sección 8 — macOS en CI: **bloqueado por el plan del repo** (run 49822593556: pata macOS cancelled en cola ~16 min y job `release` skipped como consecuencia); pata revertida; documentado en workflow + README EN/ES; requiere runner self-hosted para reabrir
+- [x] Sección 9 — Firma Windows: wiring preparado (passthrough `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` en ambos workflows); se activará sola con certificado comprado (T9.2 futuro)
 
 ---
 
@@ -210,12 +212,12 @@ Diseño fino: `MULTI-REPO-GIT-WORKSPACES-DESIGN.md`. Backend sin cambios (el reg
 
 ---
 
-## Sección 8 — Binarios macOS en CI del fork (2026-12-16)
+## Sección 8 — Binarios macOS en CI del fork (2026-12-16): BLOQUEADO por runners
 
-Repo público → GitHub-hosted macOS runners son gratuitos para repos públicos. La pata macOS construye **sin firmar** (el fork no tiene identidad Apple): `CSC_IDENTITY_AUTO_DISCOVERY=false` + `BKS_MAC_NO_NOTARIZE=1` (gate nuevo en `electron-builder-config.js`, default intacto para builds locales con certificado). Gatekeeper pondrá el .dmg en cuarentena (clic derecho → Abrir); documentado en README EN/ES.
+Repo público ≠ macOS gratis aquí: el plan del repo **no asigna runners macOS**. Evidencia dura (run `49822593556`, gatillado por 91f57071e): jobs ubuntu-22.04 y windows-2022 en success; `Build (macos-latest)` en cola desde 14:40:59 hasta 14:56:32 (~16 min) y **cancelled** sin runner asignado; y como el job `release` hace `needs: [detect, build]` (matriz entera), su skipped consequence bloqueó el release: con la pata en el matrix, el pipeline publicar no publica release alguno.
 
-- [ ] T8.1 Pata `macos-latest` en `publicar-release.yml` (matrix + step de build `--mac dmg zip` + paths de artifacts dmg/zip) + gate de notarización por env + README EN/ES. Verificación: run real de publicar con el asset .dmg en el release. Commit: `plan(T8.1): macos binaries in the fork release pipeline` — *2026-12-16: commit 91f57071e gatilló el run; pendiente de confirmación del watcher (ver registro)*
-- [ ] T8.2 (opcional) Smoke del .dmg en un runner macOS o nota de Gatekeeper en el release notes; decidir si se quiere firma/notarización cuando exista identidad Apple (Sección 9 cubre Windows).
+- [x] T8.1 Pata `macos-latest` en `publicar-release.yml` + gate de notarización por env + README EN/ES — *2026-12-16: implementada (91f57071e), run 49822593556 demostró que macOS nunca se asigna y que la pata encola bloquea el job `release`; **revertida** en este commit (matrix de vuelta a windows+ubuntu, comment del workflow documenta el bloqueo). El gate `BKS_MAC_NO_NOTARIZE` en `electron-builder-config.js` se conserva (default intacto; serviría si algún día hay runner macOS). Verificación del pipeline revertido: el commit publicar de este revert debe publicar release win+linux*
+- [x] T8.2 Smoke del .dmg en runner macOS — *2026-12-16: cerrado como diferido: requiere runner macOS self-hosted (o cambio de plan); sin runner no hay .dmg que smoke-ear. Reabrir solo con runner propio*
 
 ---
 
@@ -267,6 +269,8 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T7.3 | 0b9c1e8d7 | Identidad de pestaña (gitRepoPath, gitPath): GitTabContext; matches() por par con fallback legacy; TabQueryEditor save/load explícitos; specs 52/52 focal + 31 tabs adyacentes |
 | 2026-12-16 | T7.4 | 884633e77 | Selector de repo (basename + ● dirty) + botón añadir repo en heading + estado de árbol por repo (watcher save/restore); specs componente 20/20; e2e dos repos verde (commits aislados, filas aisladas, cierre secuencial); build OK |
 | 2026-12-16 | T7.5 | 89c567b65 | Persistencia open/close → user_setting `gitWorkspace.openRepos`; restore al arrancar (App.vue) con poda de paths muertos; specs módulo 26/26; verificación real doble-arranque PERSISTENCE_OK |
-| 2026-12-16 | T7.6 | (este commit) | Verificación final: unit 4150 passed (4 pre-existentes locale TableLength); guards 5/5; lint 0 errores; e2e git verde; unlocked-check 9/9; Sección 7 completa |
+| 2026-12-16 | T7.6 | 8d70bbe15 | Verificación final: unit 4150 passed (4 pre-existentes locale TableLength); guards 5/5; lint 0 errores; e2e git verde; unlocked-check 9/9; Sección 7 completa |
+| 2026-12-16 | T9.1 | 1655b24e7 | Wiring firma Windows: passthrough WIN_CSC_LINK/WIN_CSC_KEY_PASSWORD en publicar-release.yml y studio-build-non-production.yml; README EN/ES |
+| 2026-12-16 | T8.1/T8.2 | (este commit) | macOS en CI bloqueado: run 49822593556 demostró runners macOS inexistentes para el plan del repo (cancelled en cola ~16 min; job release skipped → pipeline sin release); pata macos revertida, hallazgo documentado en workflow + READMEs; Sección 8 cerrada como diferida (requiere runner self-hosted) |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
