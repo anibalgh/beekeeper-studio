@@ -157,6 +157,39 @@ Al hacer push a `master` de un commit cuyo mensaje incluya la palabra `publicar`
 
 ---
 
+## Sincronización con upstream (`beekeeper-studio/beekeeper-studio`)
+
+Para traer nuevas versiones o correcciones del repositorio original sin sobrescribir la edición desbloqueada ni los Git Workspaces (skill para agentes/IA disponible en [.claude/skills/sync-upstream/SKILL.md](.claude/skills/sync-upstream/SKILL.md)):
+
+1. **Usar `merge` en rama temporal (nunca `rebase` sobre `master`)**, preferiblemente apuntando a un tag estable (`vX.Y.Z`):
+   ```bash
+   git fetch upstream --tags
+   git checkout -b sync/upstream-vX.Y.Z master
+   git merge --no-ff vX.Y.Z
+   ```
+2. **Revisar puntos sensibles al resolver conflictos**:
+   - **Licencia y menú**: `LicenseKey.ts`, `licenseHandlers.ts`, `edition.ts`, `update_manager.ts`, `MenuBuilder.ts`, `NativeMenuActionHandlers.ts` (asegurar que nuevos gates o entradas de menú respeten `UNLOCKED_EDITION`).
+   - **Enganches de Git Workspaces y retiro de Cloud**: `App.vue`, `CoreTabs.vue`, `TabQueryEditor.vue`, `TransportOpenTab.ts`, `AppEvent.ts`, `GlobalSidebar.vue`, `ConnectionSidebar.vue`, `ConnectionInterface.vue`.
+   - **Configuración, scripts y CI**: conservar `officialDisabled = false` en `apps/studio/default.config.ini` (regenerar tipos con `pnpm bks:config:build` si cambia), `LC_ALL=en_US.UTF-8` en `test:unit`, `BKS_LINUX_TARGETS`, `BKS_MAC_NO_NOTARIZE` y los workflows en `.github/workflows/`.
+3. **Validar todo antes de integrar a `master`**:
+   ```bash
+   pnpm install && pnpm lib:build
+   pnpm test:unit
+   pnpm all:lint
+   bash bin/check-for-src-commercial.sh && bash bin/check-for-console-logs.sh && bash bin/check-for-electron-log-imports.sh && bash bin/check-lodash.sh && bash bin/check-for-only-tests.sh
+   cd apps/studio && pnpm build
+   xvfb-run -a node scripts/unlocked-edition-check.mjs
+   xvfb-run -a node scripts/git-workspaces-e2e.mjs
+   ```
+4. **Integrar a `master`** una vez que los tests unitarios, lint, guards y ambos E2E headless estén en verde:
+   ```bash
+   git checkout master
+   git merge --no-ff sync/upstream-vX.Y.Z
+   git push origin master
+   ```
+
+---
+
 ## Licencias y atribuciones
 
 - El código comunitario base de Beekeeper Studio se distribuye bajo **GPLv3** ([LICENSE.md](LICENSE.md)); los componentes bajo `src-commercial/` pertenecen a su licencia comercial original ([LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md)).
