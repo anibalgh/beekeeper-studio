@@ -1965,10 +1965,11 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
        * opens clean and Save turns back into a commit.
        */
       async loadGitFile() {
+        const repoPath = this.gitRepoPath
         const relPath = this.gitFilePath
         try {
-          const content = await this.$store.dispatch('gitWorkspaces/readFile', { repoPath: this.gitRepoPath, relPath })
-          if (this.gitFilePath !== relPath) return // the tab was re-pointed while loading
+          const content = await this.$store.dispatch('gitWorkspaces/readFile', { repoPath, relPath })
+          if (this.gitRepoPath !== repoPath || this.gitFilePath !== relPath) return // the tab was re-pointed while loading
           this.unsavedText = content
           this.originalText = content
           const { queries } = this.splitQuery(content)

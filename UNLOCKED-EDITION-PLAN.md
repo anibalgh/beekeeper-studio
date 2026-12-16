@@ -253,7 +253,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 - **Verificación**: `cd apps/studio && pnpm test:unit tests/vitest/unit/backend/lib/git/GitWorkspaceService.spec.ts`.
 - **Commit**: `plan(T10.2): respect repo/global git user config before falling back to default author`.
 
-### T10.3 Guard completo `(repoPath, relPath)` en `TabQueryEditor.loadGitFile()` + locale en `test:unit` + `typecheck`
+### [x] T10.3 Guard completo `(repoPath, relPath)` en `TabQueryEditor.loadGitFile()` + locale en `test:unit` + `typecheck`
 - **Archivos**: `apps/studio/src/components/TabQueryEditor.vue`, `apps/studio/package.json`, `package.json`.
 - **Pasos**:
   1. En `loadGitFile()`, capturar `const repoPath = this.gitRepoPath` antes del `await` y validar `if (this.gitRepoPath !== repoPath || this.gitFilePath !== relPath) return`.
@@ -348,6 +348,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T9.1 | 1655b24e7 | Wiring firma Windows: passthrough WIN_CSC_LINK/WIN_CSC_KEY_PASSWORD en publicar-release.yml y studio-build-non-production.yml; README EN/ES |
 | 2026-12-16 | T8.1/T8.2 | 6600fa998 | macOS en CI bloqueado: run 49822593556 demostró runners macOS inexistentes para el plan del repo (cancelled en cola ~16 min; job release skipped → pipeline sin release); pata macos revertida, hallazgo documentado en workflow + READMEs; Sección 8 cerrada como diferida (requiere runner self-hosted). Verificación: run publicar 49827109956 success → release publicar-6600fa9 (4 assets win+linux); build non-production del sha también success |
 | 2026-12-16 | T10.1 | 003fdea8d | `ahead`/`behind` invertidos en `GitWorkspaceService.status()` corregidos; spec con remoto divergido (26/26 verdes) |
-| 2026-12-16 | T10.2 | (este commit) | `GitWorkspaceService.commit()` respeta `user.name`/`user.email` configurados y cae a default solo si faltan (28/28 verdes) |
+| 2026-12-16 | T10.2 | 79e474c73 | `GitWorkspaceService.commit()` respeta `user.name`/`user.email` configurados y cae a default solo si faltan (28/28 verdes) |
+| 2026-12-16 | T10.3 | (este commit) | `TabQueryEditor.loadGitFile()` valida `gitRepoPath` + `gitFilePath`; `test:unit` fija `LC_ALL=en_US.UTF-8` (`TableLength.spec` 8/8); scripts `typecheck`/`all:typecheck` agregados; `all:lint` 0 errores |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
