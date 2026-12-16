@@ -3,6 +3,16 @@ $foreign-key-width:      20px;
 $row-height:             30px;
 $cell-padding:           $gutter-w;
 
+.tabulator {
+  font-family: var(--workspace-font-family, inherit);
+  font-size: var(--workspace-font-size, 1rem);
+
+  .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title,
+  .tabulator-tableholder .tabulator-table .tabulator-row .tabulator-cell {
+    font-size: 0.9em;
+  }
+}
+
 // Add/Delete/Clone row
 // -------------------------------
 
