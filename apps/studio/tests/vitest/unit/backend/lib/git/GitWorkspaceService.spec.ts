@@ -273,6 +273,54 @@ describe("GitWorkspaceService", () => {
       expect(result.error).toBeTruthy();
       removeOrigin();
     });
+
+    it("fetch updates behind count and pull fast-forwards new commits", async () => {
+      const bareDir = fs.mkdtempSync(path.join(os.tmpdir(), "bks-git-pull-bare-"));
+      const peerDir = fs.mkdtempSync(path.join(os.tmpdir(), "bks-git-pull-peer-"));
+      try {
+        removeOrigin();
+        git(os.tmpdir(), "init", "--bare", "--initial-branch=main", bareDir);
+        git(repoDir, "remote", "add", "origin", bareDir);
+
+        await svc.writeFile("init.sql", "select 1;");
+        expect((await svc.push()).ok).toBe(true);
+
+        git(os.tmpdir(), "clone", "-b", "main", bareDir, peerDir);
+        git(peerDir, "config", "user.name", "Peer");
+        git(peerDir, "config", "user.email", "peer@localhost");
+        git(peerDir, "config", "commit.gpgsign", "false");
+        fs.writeFileSync(path.join(peerDir, "from-peer.sql"), "select 42;");
+        git(peerDir, "add", "from-peer.sql");
+        git(peerDir, "commit", "-m", "Add from-peer.sql");
+        git(peerDir, "push", "origin", "main");
+
+        const fetchRes = await svc.fetch();
+        expect(fetchRes.ok).toBe(true);
+        const beforePull = await svc.status();
+        expect(beforePull.behind).toBe(1);
+
+        const pullRes = await svc.pull();
+        expect(pullRes.ok).toBe(true);
+        expect(await svc.readFile("from-peer.sql")).toBe("select 42;");
+        const afterPull = await svc.status();
+        expect(afterPull.behind).toBe(0);
+
+        // Diverged branch: pull --ff-only refuses instead of creating a merge commit
+        fs.writeFileSync(path.join(peerDir, "from-peer-2.sql"), "select 43;");
+        git(peerDir, "add", "from-peer-2.sql");
+        git(peerDir, "commit", "-m", "Peer diverge");
+        git(peerDir, "push", "origin", "main");
+
+        await svc.writeFile("local-diverge.sql", "select 99;");
+        const diverged = await svc.pull();
+        expect(diverged.ok).toBe(false);
+        expect(diverged.error).toBeTruthy();
+      } finally {
+        removeOrigin();
+        fs.rmSync(bareDir, { recursive: true, force: true });
+        fs.rmSync(peerDir, { recursive: true, force: true });
+      }
+    });
   });
 
   describe("serialization", () => {

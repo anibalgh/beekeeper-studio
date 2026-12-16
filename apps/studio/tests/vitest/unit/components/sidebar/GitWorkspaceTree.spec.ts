@@ -435,5 +435,22 @@ describe("GitWorkspaceTree.vue", () => {
       // the picker still shows the remaining repo (not the empty state)
       expect(wrapper.findAll(".git-repo-picker option").length).toBe(1);
     });
+
+    it("pullRepo dispatches gitWorkspaces/pull and surfaces errors", async () => {
+      responses({
+        "gitWorkspace/open": OPEN_INFO,
+        "gitWorkspace/listTree": { groups: ["alpha"], files: [] },
+        "gitWorkspace/status": { branch: "main", ahead: 0, behind: 0, dirty: [] },
+        "gitWorkspace/pull": { ok: false, error: "Not possible to fast-forward" },
+      });
+      const wrapper = mountTree();
+      pickDir.mockReturnValue([OPEN_INFO.repoPath]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+
+      await wrapper.vm.pullRepo();
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/pull", { repoPath: OPEN_INFO.repoPath });
+      expect(mockNotyError).toHaveBeenCalledWith("Not possible to fast-forward");
+    });
   });
 });

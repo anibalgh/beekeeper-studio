@@ -474,5 +474,27 @@ describe("GitWorkspacesModule", () => {
 
       expect(store.state.gitWorkspaces.openOrder).toEqual([]);
     });
+
+    it("fetch and pull refresh status/tree when ok", async () => {
+      sendByHandler({
+        "gitWorkspace/open": openInfo("/tmp/repo-a"),
+        "gitWorkspace/listTree": { groups: [], files: [{ path: "pulled.sql", size: 5, mtimeMs: 1 }] },
+        "gitWorkspace/status": { branch: "main", ahead: 0, behind: 0, dirty: [] },
+        "gitWorkspace/fetch": { ok: true },
+        "gitWorkspace/pull": { ok: true },
+      });
+
+      const store = buildStore();
+      await store.dispatch("gitWorkspaces/open", { repoPath: "/tmp/repo-a" });
+
+      const fetchRes = await store.dispatch("gitWorkspaces/fetch", { repoPath: "/tmp/repo-a" });
+      expect(fetchRes.ok).toBe(true);
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/fetch", { repoPath: "/tmp/repo-a" });
+
+      const pullRes = await store.dispatch("gitWorkspaces/pull", { repoPath: "/tmp/repo-a" });
+      expect(pullRes.ok).toBe(true);
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/pull", { repoPath: "/tmp/repo-a" });
+      expect(store.getters["gitWorkspaces/activeRepo"]?.tree?.files.map((f: any) => f.path)).toEqual(["pulled.sql"]);
+    });
   });
 });

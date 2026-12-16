@@ -405,4 +405,28 @@ export class GitWorkspaceService {
       }
     });
   }
+
+  /** Fetch remote refs and prune deleted tracking branches. */
+  async fetch(): Promise<{ ok: boolean; error?: string }> {
+    return this.enqueue(async () => {
+      try {
+        await this.git(["fetch", "--prune"]);
+        return { ok: true };
+      } catch (error: any) {
+        return { ok: false, error: error.stderr || error.message };
+      }
+    });
+  }
+
+  /** Fast-forward pull from the configured upstream; refuses divergent merges. */
+  async pull(): Promise<{ ok: boolean; error?: string }> {
+    return this.enqueue(async () => {
+      try {
+        await this.git(["pull", "--ff-only"]);
+        return { ok: true };
+      } catch (error: any) {
+        return { ok: false, error: error.stderr || error.message };
+      }
+    });
+  }
 }

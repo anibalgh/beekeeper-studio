@@ -321,5 +321,25 @@ export const GitWorkspacesModule: Module<GitWorkspacesState, RootState> = {
       if (result.ok) await context.dispatch("refreshStatus", { repoPath });
       return result;
     },
+
+    /** Fetch remote refs and refresh status. */
+    async fetch(context, { repoPath }: { repoPath: string }): Promise<{ ok: boolean, error?: string }> {
+      if (!context.state.repos[repoPath]) {
+        return { ok: false, error: `Git workspace is not open: ${repoPath}` };
+      }
+      const result = await Vue.prototype.$util.send("gitWorkspace/fetch", { repoPath });
+      if (result.ok) await context.dispatch("refreshStatus", { repoPath });
+      return result;
+    },
+
+    /** Fast-forward pull from upstream and refresh tree + status. */
+    async pull(context, { repoPath }: { repoPath: string }): Promise<{ ok: boolean, error?: string }> {
+      if (!context.state.repos[repoPath]) {
+        return { ok: false, error: `Git workspace is not open: ${repoPath}` };
+      }
+      const result = await Vue.prototype.$util.send("gitWorkspace/pull", { repoPath });
+      if (result.ok) await context.dispatch("refreshTree", { repoPath });
+      return result;
+    },
   },
 };

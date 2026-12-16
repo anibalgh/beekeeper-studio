@@ -31,6 +31,13 @@
               </a>
               <a
                 v-if="remote"
+                @click.prevent="pullRepo"
+                title="Pull from origin"
+              >
+                <i class="material-icons">cloud_download</i>
+              </a>
+              <a
+                v-if="remote"
                 @click.prevent="pushRepo"
                 title="Push to origin"
               >
@@ -362,6 +369,20 @@ export default Vue.extend({
         if (!result.ok) {
           this.$noty.error(result.error ?? 'Push failed')
         }
+      } catch (ex: any) {
+        this.$noty.error(ex?.message ?? String(ex))
+      }
+    },
+
+    async pullRepo() {
+      if (!this.repoPath) return
+      try {
+        const result = await this.$store.dispatch('gitWorkspaces/pull', { repoPath: this.repoPath })
+        if (!result.ok) {
+          this.$noty.error(result.error ?? 'Pull failed')
+          return
+        }
+        await this.refreshExpandedListings()
       } catch (ex: any) {
         this.$noty.error(ex?.message ?? String(ex))
       }

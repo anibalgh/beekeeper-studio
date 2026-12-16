@@ -30,6 +30,8 @@ export interface IGitWorkspaceHandlers {
   "gitWorkspace/renameGroup": ({ repoPath, from, to, message }: { repoPath: string, from: string, to: string, message?: string }) => Promise<GitCommitResult>,
   "gitWorkspace/status": ({ repoPath }: { repoPath: string }) => Promise<GitStatus>,
   "gitWorkspace/push": ({ repoPath }: { repoPath: string }) => Promise<{ ok: boolean, error?: string }>,
+  "gitWorkspace/fetch": ({ repoPath }: { repoPath: string }) => Promise<{ ok: boolean, error?: string }>,
+  "gitWorkspace/pull": ({ repoPath }: { repoPath: string }) => Promise<{ ok: boolean, error?: string }>,
 }
 
 const services = new Map<string, GitWorkspaceService>();
@@ -94,5 +96,13 @@ export const GitWorkspaceHandlers: IGitWorkspaceHandlers = {
 
   "gitWorkspace/push": async ({ repoPath }) => {
     return serviceFor(repoPath).push();
+  },
+
+  "gitWorkspace/fetch": async ({ repoPath }) => {
+    return serviceFor(repoPath).fetch();
+  },
+
+  "gitWorkspace/pull": async ({ repoPath }) => {
+    return serviceFor(repoPath).pull();
   },
 };

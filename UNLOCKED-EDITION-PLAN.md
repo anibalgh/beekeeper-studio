@@ -273,7 +273,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 
 ## Sección 11 — Mejoras funcionales y UX en Git Workspaces
 
-### T11.1 `fetch()` y `pull()` en `GitWorkspaceService`, IPC, Vuex y UI
+### [x] T11.1 `fetch()` y `pull()` en `GitWorkspaceService`, IPC, Vuex y UI
 - **Archivos**: `GitWorkspaceService.ts`, `gitWorkspaceHandlers.ts`, `GitWorkspacesModule.ts`, `GitWorkspaceTree.vue` (+ specs).
 - **Diseño**:
   - `fetch(repoPath)` actualiza refs remotas (`git fetch --prune`) y refresca `status` (para que `↓ behind` refleje commits remotos reales).
@@ -350,6 +350,8 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T8.1/T8.2 | 6600fa998 | macOS en CI bloqueado: run 49822593556 demostró runners macOS inexistentes para el plan del repo (cancelled en cola ~16 min; job release skipped → pipeline sin release); pata macos revertida, hallazgo documentado en workflow + READMEs; Sección 8 cerrada como diferida (requiere runner self-hosted). Verificación: run publicar 49827109956 success → release publicar-6600fa9 (4 assets win+linux); build non-production del sha también success |
 | 2026-12-16 | T10.1 | 003fdea8d | `ahead`/`behind` invertidos en `GitWorkspaceService.status()` corregidos; spec con remoto divergido (26/26 verdes) |
 | 2026-12-16 | T10.2 | 79e474c73 | `GitWorkspaceService.commit()` respeta `user.name`/`user.email` configurados y cae a default solo si faltan (28/28 verdes) |
-| 2026-12-16 | T10.3 | (este commit) | `TabQueryEditor.loadGitFile()` valida `gitRepoPath` + `gitFilePath`; `test:unit` fija `LC_ALL=en_US.UTF-8` (`TableLength.spec` 8/8); scripts `typecheck`/`all:typecheck` agregados; `all:lint` 0 errores |
+| 2026-12-16 | T10.3 | 396ec4b2e | `TabQueryEditor.loadGitFile()` valida `gitRepoPath` + `gitFilePath`; `test:unit` fija `LC_ALL=en_US.UTF-8` (`TableLength.spec` 8/8); scripts `typecheck`/`all:typecheck` agregados; `all:lint` 0 errores |
+| 2026-12-16 | T10.4 | dbff8c4e1 | Auditoría de getters cloud residuales: sin callers vivos en UI; plumbing intacto |
+| 2026-12-16 | T11.1 | (este commit) | `fetch()` y `pull()` (`--ff-only`) en servicio, handlers IPC, módulo Vuex y `GitWorkspaceTree.vue`; 77/77 specs git verdes |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
