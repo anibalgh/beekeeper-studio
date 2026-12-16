@@ -1,280 +1,164 @@
-<!-- Target languages: ["en", "pt-BR", "es", "de","sw", "fr", "el", "ja", "it", "ko", "id"] -->
-🌐 [EN](README.md) | [PT-BR](README.pt-br.md) | [ES](README-es.md) | [DE](README-de.md) | [FR](README-fr.md) | [EL](README-el.md) | [JA](README-ja.md) | [IT](README-it.md) | [KO](README-ko.md) | [ID](README-id.md) | [SW](README-sw.md)
+# Beekeeper Studio — DarkSite-X (Completa)
 
-
-# Beekeeper Studio
-
-> **DarkSite-X fork — version 6.3.6** (in-app edition message: *DarkSite-X (Completa)*).
+> **Fork DarkSite-X — versión 6.3.6** (`DarkSite-X (Completa)`).
 >
-> How this fork differs from upstream Beekeeper Studio:
-> - **Unlocked edition**: the license gate is patched (`UNLOCKED_EDITION`), so every premium feature is enabled without a license — no trial notification, no upgrade panels, no license entries in the menus, all connection types available.
-> - **Git workspaces replace Cloud workspaces**: scripts live in a git repository of your choice (the "Git Scripts" sidebar tab), with per-operation commits and push delegating credentials to the system git. No Beekeeper account involved.
-> - **Self-built releases**: pushing a commit to `master` whose message contains the word `publicar` builds the Windows NSIS installer, the Linux deb, RPM and AppImage, and attaches them to a `publicar-<short-sha>` GitHub release (title = commit subject, body = full commit message). Windows code signing activates automatically once the repo secrets `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` are set. No macOS binaries: GitHub does not assign macOS runners to this repo's plan (the queued job blocks the release job); a self-hosted macOS runner would be required.
-> - **Regression gate**: every push to `master` runs the headless unlocked-edition verification (`.github/workflows/unlocked-edition-gate.yml`).
->
-> Task log and design notes: `UNLOCKED-EDITION-PLAN.md`, `GIT-WORKSPACES-DESIGN.md`. Contributor guidance: `AGENTS.md`.
+> Edición enfocada en ofrecer todas las capacidades de Beekeeper Studio sin restricciones de licencia, reemplazando los workspaces en la nube por **workspaces locales respaldados por Git** y automatizando la generación de binarios propios.
 
-Beekeeper Studio is a cross-platform SQL editor and database manager available for Linux, Mac, and Windows.
+---
 
+## Visión y diferencias respecto a upstream
 
-[Download Beekeeper Studio](https://beekeeperstudio.io/get-community)
+- **Edición desbloqueada (`UNLOCKED_EDITION`)**: todas las funcionalidades avanzadas (bases de datos comerciales, importación/exportación, backup/restore, visor JSON en barra lateral, edición de datos en grilla, AI Shell / ER Diagram) funcionan sin licencia, sin avisos de prueba (*trial*), sin paneles de *upgrade* y sin entradas de licencia en los menús.
+- **Git Workspaces multi-repositorio (en lugar de Cloud Workspaces)**:
+  - La pestaña **Git Scripts** permite abrir o inicializar uno o varios repositorios Git locales (con selector de repositorio activo y persistencia entre sesiones).
+  - Los **grupos** corresponden a directorios y los **scripts** a archivos dentro del repo.
+  - Cada operación (`create`, `save` con `Ctrl+S` o mensaje de commit personalizado, `rename`, `delete`, `renameGroup`, `deleteGroup`) realiza commit local automático respetando `user.name` y `user.email` configurados en Git.
+  - Incluye `fetch` y `pull --ff-only`, `push` delegando credenciales al Git del sistema (`credential helper` / `ssh-agent`), auto-refresh al enfocar la ventana y cierre limpio de pestañas vinculadas al cerrar un repositorio.
+- **Sin auto-update de upstream**: la actualización automática está deshabilitada para que los binarios oficiales no sobrescriban el build propio.
+- **Pipeline de releases propio (`publicar`)**: cualquier push a `master` cuyo commit head contenga la palabra `publicar` dispara [.github/workflows/publicar-release.yml](.github/workflows/publicar-release.yml) y publica los instaladores en GitHub Releases bajo el tag `publicar-<short-sha>`.
+- **Gate de regresión en CI**: cada push a `master` ejecuta la verificación headless [.github/workflows/unlocked-edition-gate.yml](.github/workflows/unlocked-edition-gate.yml).
 
-We publish binaries for MacOS, Windows, and Linux.
+Documentación técnica interna: [UNLOCKED-EDITION-PLAN.md](UNLOCKED-EDITION-PLAN.md), [GIT-WORKSPACES-DESIGN.md](GIT-WORKSPACES-DESIGN.md), [MULTI-REPO-GIT-WORKSPACES-DESIGN.md](MULTI-REPO-GIT-WORKSPACES-DESIGN.md) y [AGENTS.md](AGENTS.md).
 
-[![image](https://user-images.githubusercontent.com/279769/203650152-4a34af1f-8a38-47cf-a273-d34d1c84feeb.png)](https://beekeeperstudio.io/get)
+---
 
+## Características principales
 
-Beekeeper Studio is free to download and provides a lot of features for free, no sign-up, registration, or credit card required. The app provides some premium features for a reasonable cost license fee. [Learn more here](https://beekeeperstudio.io/pricing)
+- Multiplataforma: Linux, Windows y macOS (Electron + Vue 2 + TypeScript).
+- Editor SQL con autocompletado, resaltado de sintaxis y múltiples pestañas.
+- Grilla de resultados con ordenamiento, filtrado, edición directa de celdas y vista JSON.
+- Importación/exportación de datos, respaldo/restauración de bases de datos y gestión de plugins.
+- Historial de consultas ejecutadas y workspaces de scripts versionados con Git.
 
+### Bases de datos soportadas (todas habilitadas)
 
-Most of the code in this repo is open source under the GPLv3 license. Paid features are also in this repository under a commercial source-available license.
+PostgreSQL, MySQL, SQLite, SQL Server, Amazon Redshift, CockroachDB, MariaDB, TiDB, Google BigQuery, Redis, GreengageDB, Oracle Database, Cassandra, ScyllaDB, Firebird, LibSQL/Turso, ClickHouse, DuckDB, SQL Anywhere, MongoDB, Trino / Presto, SurrealDB, DynamoDB (Beta) y Snowflake.
 
-We welcome community contributions!
+---
 
+## Desarrollo local: clonar, compilar y ejecutar
 
-## Supported Databases
+### Requisitos previos
 
-<!-- Don't edit this, it gets built automatically from docs/includes/supported_databases.md -->
-<!-- SUPPORT_BEGIN -->
+- **Git**
+- **Node.js 24** y **pnpm 12** (definidos en [mise.toml](mise.toml))
+- Recomendado: [mise](https://mise.jdx.dev/) para instalar exactamente las versiones fijadas.
+- Para compilar dependencias nativas: herramientas de compilación C/C++ del sistema (`build-essential` / `gcc` / `make` / `python3` en Linux; Visual Studio Build Tools en Windows; Xcode Command Line Tools en macOS).
 
-| Database                                                 | Support                      | Community | Paid Editions |                             Beekeeper Links |
-| :------------------------------------------------------- | :--------------------------- | :-------: | :------: | -----------------------------------------: |
-| [PostgreSQL](https://postgresql.org)                     | ⭐ Full Support              |    ✅     |    ✅    |  [Features](https://beekeeperstudio.io/db/postgres-client) |
-| [MySQL](https://www.mysql.com/)                          | ⭐ Full Support              |    ✅     |    ✅    |  [Features](https://beekeeperstudio.io/db/mysql-client)|
-| [SQLite](https://sqlite.org)                             | ⭐ Full Support              |    ✅     |    ✅    |   [Features](https://beekeeperstudio.io/db/sqlite-client), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/sqlite/) |
-| [SQL Server](https://www.microsoft.com/en-us/sql-server) | ⭐ Full Support              |    ✅     |    ✅    |   [Features](https://beekeeperstudio.io/db/sql-server-client)  |
-| [Amazon Redshift](https://aws.amazon.com/redshift/)      | ⭐ Full Support              |    ✅     |    ✅    |    [Features](https://beekeeperstudio.io/db/redshift-client) |
-| [CockroachDB](https://www.cockroachlabs.com/)            | ⭐ Full Support              |    ✅     |    ✅    | [Features](https://beekeeperstudio.io/db/cockroachdb-client), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/cockroachdb/) |
-| [MariaDB](https://mariadb.org/)                          | ⭐ Full Support              |    ✅     |    ✅    |     [Features](https://beekeeperstudio.io/db/mariadb-client) |
-| [TiDB](https://pingcap.com/products/tidb/)               | ⭐ Full Support              |    ✅     |    ✅    |        [Features](https://beekeeperstudio.io/db/tidb-client) |
-| [Google BigQuery](https://cloud.google.com/bigquery)     | ⭐ Full Support             |    ✅      |    ✅    |    [Features](https://beekeeperstudio.io/db/google-big-query-client), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/google-bigquery/) |
-| [Redis](https://redis.io/)                               | ⭐ Full Support               |    ✅    |    ✅    |       [Features](https://www.beekeeperstudio.io/db/redis-client/), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/redis/) |
-| [GreengageDB](https://greengagedb.org/)                  | ⭐ Full Support              |    ✅     |    ✅    |   [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/greengage/) |
-| [Oracle Database](https://www.oracle.com/database/)      | ⭐ Full Support              |           |    ✅    |      [Features](https://beekeeperstudio.io/db/oracle-client), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/oracle-database/) |
-| [Cassandra](http://cassandra.apache.org/)                | ⭐ Full Support              |           |    ✅    |   [Features](https://beekeeperstudio.io/db/cassandra-client) |
-| [ScyllaDB](https://www.scylladb.com/)                    | ⭐ Full Support (via Cassandra driver) |           |    ✅    |   Drop-in compatible with Cassandra |
-| [Firebird](https://firebirdsql.org/)                     | ⭐ Full Support              |           |    ✅    |    [Features](https://beekeeperstudio.io/db/firebird-client), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/firebird/) |
-| [LibSQL/Turso](https://turso.tech/)                            | ⭐ Full Support               |          |    ✅    |      [Features](https://beekeeperstudio.io/db/libsql-client) |
-| [ClickHouse](https://clickhouse.tech/)                   | ⭐ Full Support                |         |    ✅    |  [Features](https://www.beekeeperstudio.io/db/clickhouse-client/), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/clickhouse/) |
-| [DuckDB](https://duckdb.org/)                            | ⭐ Full Support                |         |    ✅    |      [Features](https://www.beekeeperstudio.io/db/duckdb-client/), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/duckdb/) |
-| [SQL Anywhere](https://www.sap.com/products/technology-platform/sql-anywhere.html)  | ⭐ Full Support    |           |    ✅    |      [Features](https://www.beekeeperstudio.io/db/sql-anywhere-client/) |
-| [MongoDB](https://www.mongodb.com/)                      | ⭐ Full Support               |          |    ✅    |     [Features](https://www.beekeeperstudio.io/db/mongodb-client/), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/mongodb/) |
-| [Trino](https://trino.io/) / [Presto](https://prestodb.io/) | ⭐ Full Support                |           |    ✅    |    [Features](https://www.beekeeperstudio.io/db/trino-client/), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/trino/) |
-| [SurrealDB](https://surrealdb.com/)                      | ⭐ Full Support               |           |    ✅    |      [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/surrealdb/) |
-| [DynamoDB](https://aws.amazon.com/dynamodb/)             | 🧪 Beta Support               |           |    ✅    |      [Features](https://www.beekeeperstudio.io/db/dynamodb-client/), [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/dynamodb/) |
-| [Snowflake](https://www.snowflake.com/)                 | ⭐ Full Support               |           |    ✅    |   [Docs](https://docs.beekeeperstudio.io/user_guide/connecting/snowflake/) |
-| [SAP HANA](https://www.sap.com/products/technology-platform/hana.html) | ⏳ Coming Soon  |           |    ✅    |   -- |
-
-
-
-
-<!-- SUPPORT_END -->
-
-## Editions of Beekeeper Studio
-
-Beekeeper Studio is a single download with in-app upgrades for premium features.
-
-We'd love to make Beekeeper Studio totally free for everyone, but building good software is hard work and expensive. We think our paid editions are fairly priced, I hope you do too.
-
-👉 [Compare Beekeeper Studio Editions](https://beekeeperstudio.io/pricing)
-
-## Beekeeper Studio Features
-
-Top feature: It's smooth 🍫, fast 🏎, and you'll actually enjoy using it 🥰
-
-- Truly cross-platform: Windows, MacOS, and Linux
-- Autocomplete SQL query editor with syntax highlighting
-- Tabbed interface, so you can multitask
-- Sort and filter table data to find just what you need
-- Sensible keyboard-shortcuts
-- Save queries for later
-- Query run-history, so you can find that one query you got working 3 days ago
-- Great dark theme
-- Import/export
-- Backup/restore
-- View data as JSON
-- Loads more
-
-## Our approach to UX
-
-One of our frustrations with other open-source SQL editors and database managers is that they take a 'kitchen sink' approach to features, adding so many features that the UI becomes cluttered and hard to navigate. We wanted a good looking, open source SQL workbench that's powerful, but also easy to use. We couldn't find one, so we created Beekeeper Studio!
-
-Generally our guiding star is to only build software that 'feels good' to use. That means at the very least we value Beekeeper being fast, straightforward to use, and modern. If a new feature compromises this vision, we kill it.
-
-
-## Supporting Beekeeper Studio
-
-We love working on Beekeeper Studio, and we'd love to keep growing and improving it forever. To do that I need your help.
-
-The best way to support Beekeeper Studio is to purchase a paid [license](https://beekeeperstudio.io/pricing). Every purchase directly supports our work on Beekeeper Studio.
-
-If you're at a business and using Beekeeper Studio for your job, you should probably get your boss to [buy you a license](https://beekeeperstudio.io/pricing).
-
-If you can't afford a license, please use the free version, that's why we make a free version!
-
-Thank you for your continued support!
-
-
-## Documentation
-
-Check out [docs.beekeeperstudio.io](https://docs.beekeeperstudio.io) for user guides, FAQs, troubleshooting tips, and more.
-
-## License
-
-Beekeeper Studio Community Edition (the code in this repository) is licensed under the GPLv3 license.
-
-Beekeeper Studio Ultimate Edition contains extra features and is licensed under a [commercial end user agreement (EULA)](https://beekeeperstudio.io/legal/commercial-eula/).
-
-Beekeeper Studio's trademarks (words marks and logos) are not open source. See our [trademark guidelines](https://beekeeperstudio.io/legal/trademark/) for more information.
-
-Third party assets bundled with the app, such as the database icons, are credited in [ATTRIBUTIONS.md](./ATTRIBUTIONS.md).
-
-## Trademark Guidelines
-
-Trademarks can be complicated with open source projects, so we have adapted a set of standard guidelines for using our trademarks that are common to many open source projects.
-
-If you are just using the Beekeeper Studio app, and you are not forking or distributing Beekeeper Studio code in any way, these probably don't apply to you.
-
-👉 [Beekeeper Studio Trademark Guidelines](https://beekeeperstudio.io/legal/trademark/)
-
-## Contributing to Beekeeper Studio
-
-We love *any* community engagement. Even if you're complaining because you don't like something about the app!
-
-
-### Contributor Agreements
-
-- Building an inclusive and welcoming community is important to us, so please follow our [code of conduct](code_of_conduct.md) as you engage with the project.
-
-- By contributing to the project you agree to the terms of our [contributor guidelines](CONTRIBUTING.md).
-
-### Contribute without coding
-
-We have you covered, read our [guide to contributing in 10 minutes without coding](https://github.com/beekeeper-studio/beekeeper-studio/issues/287).
-
-### Compiling and Running Beekeeper Studio Locally
-
-Want to write some code and improve Beekeeper Studio? Getting set-up is easy on Mac, Linux, or Windows.
-
-We use [mise](https://mise.jdx.dev/) to manage tool versions.
+### 1. Clonar el repositorio e instalar dependencias
 
 ```bash
-# 1. Fork the Beekeeper Studio Repo (click fork button at top right of this screen)
-# 2. Check out your fork:
-git clone git@github.com:<your-username>/beekeeper-studio.git beekeeper-studio
-cd beekeeper-studio/
+git clone git@github.com:anibalgh/beekeeper-studio.git beekeeper-studio
+cd beekeeper-studio
 
-# Use mise to install toolchain
-mise install # Installs node 24 and pnpm 12
+# (Opcional) Agregar upstream para sincronizar cambios base
+git remote add upstream git@github.com:beekeeper-studio/beekeeper-studio.git
 
-pnpm install # installs dependencies
+# Instalar toolchain (Node 24 + pnpm 12) si usas mise
+mise install
 
+# Instalar dependencias del monorepo
+pnpm install
 
-
-# Now you can start the app:
-pnpm run bks:dev ## the app will now start
+# Compilar @beekeeperstudio/ui-kit (requerido antes de tests o builds de studio)
+pnpm lib:build
 ```
 
-**If you get `error:03000086:digital envelope routines::initialization error`, you'll have to update openssl.**
+### 2. Compilar el proyecto
 
-- On Ubuntu/Debian:
-```
-sudo apt-get update
-sudo apt-get upgrade openssl
-```
-
-- On CentOS/RHEL:
-```
-sudo yum update openssl
+```bash
+# Compilar ui-kit + proceso main (ESBuild) + renderer (Vite)
+cd apps/studio
+pnpm build
 ```
 
-- On macOS (using Homebrew):
+Comandos útiles de verificación desde la raíz:
+
+```bash
+pnpm test:unit   # Tests unitarios (studio + ui-kit) dentro de Electron
+pnpm vitest:ci   # Tests de integración sin Docker
+pnpm all:lint    # ESLint en todo studio
 ```
-brew update
-brew upgrade openssl
+
+### 3. Ejecutar la aplicación
+
+**Modo desarrollo (con hot-reload en el puerto `3003`):**
+
+```bash
+pnpm bks:dev
 ```
 
-### Where to make changes?
+**Ejecutar el build compilado (`apps/studio/dist/main.js`):**
 
-This repo is now a monorepo, we have several places with code, but only really a couple of important entry points.
-
-All app code lives in `apps/studio`, some shared code lives in `shared/src`. This is shared with other apps.
-
-Beekeeper Studio has two entry points:
-- `background.js` - this is the electron-side code that controls native things like showing windows.
-- `main.js` - this is the entry point for the Vue.js app. You can follow the Vue component breadcrumbs from `App.vue` to find the screen you need.
-
-**Generally we have two 'screens':**
-- ConnectionInterface - connecting to a DB
-- CoreInterface - interacting with a database
-
-### How to submit a change?
-
-
-- Push your changes to your repository and open a Pull Request from our github page (this page)
-- Make sure to write some notes about what your change does! A gif is always welcome for visual changes.
-
-## Maintainer notes (casual readers can ignore this stuff)
-
-### Upgrading Electron Gotchas
-
-This is always a total pain and will break the build 9/10.
-
-Some things you need to consider when upgrading Electron:
-
-1. Does it use a different node version. Eg Electron-18 uses node 14, 22 uses node 16. So everyone needs to upgrade
-2. Does node-abi need to be upgraded to be able to understand the electron version? This is used in the build to fetch prebuilt packages. You need to upgrade this in root/package.json#resolutions
-3. Were any APIs deprecated or removed? Make sure all features that interact with the Electron APIs still work, stuff like - selecting a file, maximizing a window, running a query, etc.
-
-
-### Release Process
-
-1. Up the version number in package.json
-2. Replace `build/release-notes.md` with the latest release notes. Follow the format that is there.
-  - run `git log <last-tag>..HEAD --oneline | grep 'Merge pull'` to find PRs merged
-2. Commit
-3. Push to master
-4. Create a tag `git tag v<version>`. It must start with a 'v'
-5. `git push origin <tagname>`
-  - Now wait for the build/publish action to complete on Github
-6. Push the new release live
-  - Go to the new 'draft' release on the releases tab of github, edit the notes, publish
-  - Log into snapcraft.io, drag the uploaded release into the 'stable' channel for each architecture.
-
-This should also publish the latest docs
-
-Post Release:
-1. Copy release notes to a blog post, post on website
-2. Tweet link
-3. Share on LinkedIn
-4. Send to mailing list on SendInBlue
-
-
-## Big Thanks
-
-Beekeeper Studio wouldn't exist without [Sqlectron-core](https://github.com/sqlectron/sqlectron-core), the core database libraries from the [Sqlectron project](https://github.com/sqlectron/sqlectron-gui). Beekeeper Studio started as an experimental fork of that repository. A big thanks to @maxcnunes and the rest of the Sqlectron community.
-
-The original license from sqlectron-core is included here:
-
+```bash
+cd apps/studio
+pnpm build
+pnpm electron dist/main.js
 ```
-Copyright (c) 2015 The SQLECTRON Team
 
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+---
 
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
+## Generar binarios localmente por plataforma
 
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+La aplicación usa módulos nativos C/C++ (`.node` compilados para la ABI de Electron) y herramientas de empaquetado específicas de cada sistema operativo, por lo que **cada plataforma debe empaquetarse en su propio sistema operativo**. Todos los artefactos generados se guardan en `apps/studio/dist_electron/`.
+
+### Linux (`.AppImage`, `.deb`, `.rpm`)
+
+Desde la raíz del repositorio:
+
+```bash
+# Genera AppImage, deb y rpm (usa BKS_LINUX_TARGETS=appimage,deb,rpm)
+pnpm bks:build
 ```
+
+Si quieres generar solo un formato específico (por ejemplo, únicamente AppImage sin requerir `rpmbuild` / `dpkg`):
+
+```bash
+BKS_LINUX_TARGETS=appimage pnpm -F beekeeper-studio electron:build --linux
+```
+
+> **Nota para `.rpm`**: asegúrate de tener instalado `rpm` / `rpmbuild` en el sistema (`sudo dnf install rpm-build` en Fedora/Nobara o `sudo apt-get install rpm` en Debian/Ubuntu).
+
+### Windows (`.exe` NSIS)
+
+En Windows (PowerShell o terminal con Node 24, pnpm 12 y Build Tools):
+
+```powershell
+pnpm install
+pnpm lib:build
+pnpm -F beekeeper-studio electron:build --win nsis
+```
+
+- **Sin certificado**: genera el instalador sin firma.
+- **Con certificado de firma**: exporta `WIN_CSC_LINK` (ruta o base64 del `.pfx`/`.p12`) y `WIN_CSC_KEY_PASSWORD` antes de ejecutar el build.
+
+### macOS (`.dmg` / `.zip`)
+
+Debe ejecutarse en un **Mac físico** (Apple Silicon `arm64` o Intel `x64`) con Xcode Command Line Tools (`xcode-select --install`):
+
+```bash
+pnpm install
+pnpm lib:build
+
+# Build sin firma ni notarización de Apple
+BKS_MAC_NO_NOTARIZE=1 pnpm -F beekeeper-studio electron:build --mac
+```
+
+- Si cuentas con certificado de Apple Developer y credenciales de notarización configuradas, omite `BKS_MAC_NO_NOTARIZE=1`.
+- Para abrir un `.app` sin firmar en macOS por primera vez: clic derecho → *Abrir*, o ejecutar `xattr -cr "/Applications/Beekeeper Studio.app"`.
+
+### Releases automáticos vía GitHub Actions
+
+Al hacer push a `master` de un commit cuyo mensaje incluya la palabra `publicar`:
+
+1. Se construyen automáticamente los binarios de **Windows (NSIS)** y **Linux (AppImage, `.deb`, `.rpm`)**.
+2. Se publican como release en GitHub bajo el tag `publicar-<short-sha>`.
+3. *macOS en CI*: actualmente deshabilitado porque el plan del repositorio en GitHub no asigna runners `macos-latest`; para automatizarlo se requiere conectar un runner `self-hosted` de macOS.
+
+---
+
+## Licencias y atribuciones
+
+- El código comunitario base de Beekeeper Studio se distribuye bajo **GPLv3** ([LICENSE.md](LICENSE.md)); los componentes bajo `src-commercial/` pertenecen a su licencia comercial original ([LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md)).
+- Activos de terceros e íconos acreditados en [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+- Beekeeper Studio nació originalmente como un fork de [Sqlectron-core](https://github.com/sqlectron/sqlectron-core) (licencia MIT, Copyright © 2015 The SQLECTRON Team).
