@@ -191,9 +191,9 @@ Tareas manejables, una por commit, cada una verificada antes de marcarla. Orden:
 
 ### Ideas diferidas (fuera del alcance implementable ahora)
 
-- ~~Multi-repo por ventana en git workspaces~~ → **promovido a Sección 7** (necesidad real de uso diaria, 2026-12-16).
+- ~~Multi-repo por ventana en git workspaces~~ → **completado (Sección 7, 2026-12-16)**.
 - Firma de código Windows: requiere certificado de compra → Sección 9 (wiring preparado, sin certificado no se verifica end-to-end).
-- Binarios macOS en CI del fork: requiere plan/runners macOS disponibles → Sección 8.
+- ~~Binarios macOS en CI del fork~~ → **Sección 8** (repo público → runners macOS de GitHub son gratuitos; pata macos-latest sin firmar en publicar-release.yml).
 
 ---
 
@@ -207,6 +207,15 @@ Diseño fino: `MULTI-REPO-GIT-WORKSPACES-DESIGN.md`. Backend sin cambios (el reg
 - [x] T7.4 UI: selector de repo en `GitWorkspaceTree.vue` + estado local de árbol claveado por repo + specs de componente; extensión de `scripts/git-workspaces-e2e.mjs` (dos repos abiertos a la vez, edits en ambos, commits en el repo correcto). Commit: `plan(T7.4): repo selector UI + e2e two repos` — *2026-12-16: select de repos (label basename + ● dirty), botón "Open repository…" en acciones del heading (añade repos con ≥1 abierto), watcher repoPath guarda/restaura expandedDirs+dirListings+selectedFile por repo; specs 20/20 componente (+4 multi-repo); e2e verde: multiRepoOptions=2, commits aislados por repo, filas del árbol aisladas, cierre secuencial; build+e2e headless OK*
 - [x] T7.5 Persistencia entre sesiones: clave `user_setting` `gitWorkspace.openRepos` (JSON array), write en open/close, restore al arrancar con poda de paths muertos. Commit: `plan(T7.5): persist open git repos across sessions` — *2026-12-16: acciones `persistOpenRepos` (best-effort, @bksLogger) y `restore` (reabre tolerando fallos, poda la lista persistida, activa el primero); dispatch en App.vue mounted; specs módulo 26/26 (persist order, restore, prune, corrupt setting, no-op); verificación real: script desechable con doble arranque de la app → PERSISTENCE_OK (phase1 abre repo, phase2 lo restaura tras reinicio, cleanup deja lista vacía)*
 - [x] T7.6 Verificación final: suite unit completa + e2e git + `scripts/unlocked-edition-check.mjs` headless; actualizar este plan. Commit: `plan(T7.6): multi-repo verification` — *2026-12-16: suite unit 4150 passed (4 TableLength pre-existentes de locale, idénticos a upstream); guards CI 5/5 OK; lint 0 errores; e2e git verde (multi-repo incluido); unlocked-check 9/9 verdicts; persistencia doble-arranque PERSISTENCE_OK*
+
+---
+
+## Sección 8 — Binarios macOS en CI del fork (2026-12-16)
+
+Repo público → GitHub-hosted macOS runners son gratuitos para repos públicos. La pata macOS construye **sin firmar** (el fork no tiene identidad Apple): `CSC_IDENTITY_AUTO_DISCOVERY=false` + `BKS_MAC_NO_NOTARIZE=1` (gate nuevo en `electron-builder-config.js`, default intacto para builds locales con certificado). Gatekeeper pondrá el .dmg en cuarentena (clic derecho → Abrir); documentado en README EN/ES.
+
+- [ ] T8.1 Pata `macos-latest` en `publicar-release.yml` (matrix + step de build `--mac dmg zip` + paths de artifacts dmg/zip) + gate de notarización por env + README EN/ES. Verificación: run real de publicar con el asset .dmg en el release. Commit: `plan(T8.1): macos binaries in the fork release pipeline`
+- [ ] T8.2 (opcional) Smoke del .dmg en un runner macOS o nota de Gatekeeper en el release notes; decidir si se quiere firma/notarización cuando exista identidad Apple (Sección 9 cubre Windows).
 
 ## Registro de ejecución
 

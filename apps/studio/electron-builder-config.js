@@ -180,7 +180,10 @@ module.exports = {
     icon: './public/icons/mac/bk-icon.icns',
     category: "public.app-category.developer-tools",
     "hardenedRuntime": true,
-    notarize: true,
+    // Notarization needs an Apple identity the fork does not have; CI sets
+    // BKS_MAC_NO_NOTARIZE=1 so unsigned mac builds skip it. Local builds keep
+    // the upstream default (true).
+    "notarize": process.env.BKS_MAC_NO_NOTARIZE !== '1',
     publish: ['github']
   },
   linux: {
