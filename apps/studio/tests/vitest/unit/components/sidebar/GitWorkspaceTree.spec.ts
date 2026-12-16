@@ -21,6 +21,8 @@ const OPEN_INFO = {
   dirty: [],
 };
 
+const REPO_B = "/tmp/repo-b";
+
 const EMPTY_TREE = { groups: [], files: [] };
 
 function responses(map: Record<string, any>) {
@@ -47,6 +49,7 @@ function mountTree() {
 function resetStore() {
   store.commit("gitWorkspaces/clearError");
   store.commit("gitWorkspaces/setRepoClosed", OPEN_INFO.repoPath);
+  store.commit("gitWorkspaces/setRepoClosed", REPO_B);
   store.commit("gitWorkspaces/setActiveRepo", null);
 }
 
@@ -316,12 +319,121 @@ describe("GitWorkspaceTree.vue", () => {
       });
       const wrapper = mountTree();
       store.commit("gitWorkspaces/setRepoOpened", OPEN_INFO);
+      // let the repoPath watcher settle before opening the inline input
+      await Vue.nextTick();
       wrapper.vm.startNewFile(".");
       wrapper.vm.inputValue = "a.sql";
       await wrapper.vm.commitInput();
       expect(mockNotyError).toHaveBeenCalledWith("File already exists: a.sql");
       // input stays open so the user can fix the name
       expect(wrapper.vm.inputMode).toBe("new");
+    });
+  });
+
+  describe("multiple repositories", () => {
+    function multiRepoSend(listTreeByRepo: Record<string, any> = {}) {
+      mockSend.mockImplementation(async (handler: string, args: any) => {
+        if (handler === "gitWorkspace/open") {
+          return { repoPath: args.repoPath, branch: "main", remote: null, dirty: [] };
+        }
+        if (handler === "gitWorkspace/listTree") {
+          return listTreeByRepo[`${args.repoPath}:${args.relDir ?? "."}`] ?? EMPTY_TREE;
+        }
+        if (handler === "gitWorkspace/status") {
+          return { branch: "main", ahead: 0, behind: 0, dirty: [] };
+        }
+        throw new Error(`unexpected handler: ${handler}`);
+      });
+    }
+
+    it("opening a second repository adds it to the picker and activates it", async () => {
+      multiRepoSend();
+      const wrapper = mountTree();
+
+      pickDir.mockReturnValue([OPEN_INFO.repoPath]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+      pickDir.mockReturnValue([REPO_B]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+
+      expect(store.state.gitWorkspaces.openOrder).toEqual([OPEN_INFO.repoPath, REPO_B]);
+      expect(store.state.gitWorkspaces.activeRepoPath).toBe(REPO_B);
+      const options = wrapper.findAll(".git-repo-picker option");
+      expect(options.length).toBe(2);
+      expect(options.at(0).text()).toBe("repo");
+      expect(options.at(1).text()).toBe("repo-b");
+      // the picker shows the active repo
+      expect((wrapper.find(".git-repo-picker select").element as HTMLSelectElement).value).toBe(REPO_B);
+    });
+
+    it("re-opening an already open repository does not duplicate its picker entry", async () => {
+      multiRepoSend();
+      const wrapper = mountTree();
+
+      pickDir.mockReturnValue([OPEN_INFO.repoPath]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+
+      expect(store.state.gitWorkspaces.openOrder).toEqual([OPEN_INFO.repoPath]);
+      expect(wrapper.findAll(".git-repo-picker option").length).toBe(1);
+    });
+
+    it("switching repos through the picker restores per-repo expansion state", async () => {
+      multiRepoSend({
+        [`${OPEN_INFO.repoPath}:.`]: { groups: ["alpha"], files: [] },
+        [`${OPEN_INFO.repoPath}:alpha`]: { groups: [], files: [{ path: "alpha/one.sql", size: 1, mtimeMs: 0 }] },
+      });
+      const wrapper = mountTree();
+
+      // open repo A and expand one of its groups
+      pickDir.mockReturnValue([OPEN_INFO.repoPath]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+      await wrapper.vm.toggleGroup("alpha");
+      await Vue.nextTick();
+      expect(wrapper.vm.expandedDirs).toEqual(["alpha"]);
+
+      // opening repo B makes it active: its tree state starts empty
+      pickDir.mockReturnValue([REPO_B]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+      expect(store.state.gitWorkspaces.activeRepoPath).toBe(REPO_B);
+      expect(wrapper.vm.expandedDirs).toEqual([]);
+
+      // switch back to repo A through the picker: expansion state survives
+      await wrapper.vm.onRepoSelect({ target: { value: OPEN_INFO.repoPath } } as any);
+      await Vue.nextTick();
+      expect(store.state.gitWorkspaces.activeRepoPath).toBe(OPEN_INFO.repoPath);
+      expect(wrapper.vm.expandedDirs).toEqual(["alpha"]);
+      expect(wrapper.vm.rows.map((r: any) => r.relPath)).toContain("alpha/one.sql");
+
+      // and switching to B again leaves it empty
+      await wrapper.vm.onRepoSelect({ target: { value: REPO_B } } as any);
+      await Vue.nextTick();
+      expect(wrapper.vm.expandedDirs).toEqual([]);
+    });
+
+    it("closing the active repository falls back to the remaining one", async () => {
+      multiRepoSend();
+      const wrapper = mountTree();
+
+      pickDir.mockReturnValue([OPEN_INFO.repoPath]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+      pickDir.mockReturnValue([REPO_B]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+
+      await wrapper.vm.closeRepo();
+      await Vue.nextTick();
+
+      expect(store.state.gitWorkspaces.openOrder).toEqual([OPEN_INFO.repoPath]);
+      expect(store.state.gitWorkspaces.activeRepoPath).toBe(OPEN_INFO.repoPath);
+      // the picker still shows the remaining repo (not the empty state)
+      expect(wrapper.findAll(".git-repo-picker option").length).toBe(1);
     });
   });
 });

@@ -1,7 +1,8 @@
-// Git-backed workspaces end-to-end (plan T5.4-T5.7, T6.4).
+// Git-backed workspaces end-to-end (plan T5.4-T5.7, T6.4, T7.4).
 // Drives the real app headless: connect SQLite, open a git repo from the
 // sidebar tab, create a script, rename a group, edit + Ctrl+S (commit),
-// push, delete, close.
+// push, delete, then open a SECOND repository and verify per-repo isolation
+// (picker, commits land in the right repo), close both.
 // The native folder picker is stubbed via the component test seam
 // (`window.__bksTestOpenDirectory`), set from the page before use.
 import { _electron as electron } from 'playwright';
@@ -11,20 +12,25 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = '/tmp/opencode/git-e2e';
 const REPO = path.join(ROOT, 'repo');
+const REPO2 = path.join(ROOT, 'repo2');
 const REMOTE = path.join(ROOT, 'remote.git');
 const DB = path.join(ROOT, 'e2e.db');
 
 fs.rmSync(ROOT, { recursive: true, force: true });
 fs.mkdirSync(REPO, { recursive: true });
 execFileSync('git', ['init', '--initial-branch=main', REPO]);
+execFileSync('git', ['init', '--initial-branch=main', REPO2]);
 execFileSync('git', ['init', '--bare', REMOTE]);
 execFileSync('git', ['-C', REPO, 'config', 'commit.gpgsign', 'false']);
+execFileSync('git', ['-C', REPO2, 'config', 'commit.gpgsign', 'false']);
 execFileSync('git', ['-C', REPO, 'remote', 'add', 'origin', REMOTE]);
 fs.writeFileSync(DB, '');
 
 const results = {};
 const gitLog = (...args) =>
   execFileSync('git', ['-C', REPO, 'log', '--format=%s', ...args], { encoding: 'utf8' }).trim();
+const gitLog2 = (...args) =>
+  execFileSync('git', ['-C', REPO2, 'log', '--format=%s', ...args], { encoding: 'utf8' }).trim();
 
 // heading action icons are visibility:hidden until the list group is hovered
 // (app-wide sidebar CSS), so hover before driving them
@@ -157,6 +163,40 @@ try {
   await win.waitForTimeout(1_500);
   results.remoteLog = execFileSync('git', ['-C', REMOTE, 'log', '--format=%s', 'main'], { encoding: 'utf8' }).trim();
 
+  // ---- multi-repo (T7.4): open a second repository ------------------------
+  await win.evaluate((dir) => { window.__bksTestOpenDirectory = dir; }, REPO2);
+  await hoverHeading(win);
+  await win.locator('.git-workspace-tree .list-heading [title="Open repository…"]').first().dispatchEvent('click');
+  await win.waitForTimeout(1_500);
+  results.multiRepoOptions = await win.locator('.git-repo-picker option').count();
+
+  // repo2 is now the active one: create a script there
+  await hoverHeading(win);
+  await win.locator('[title="New file"]').first().dispatchEvent('click');
+  await win.waitForTimeout(300);
+  await win.locator('.git-input-row input').fill('b-only.sql');
+  await win.locator('.git-input-row input').press('Enter');
+  await win.waitForTimeout(1_000);
+  results.commitBOnlyInRepo2 = gitLog2().split('\n')[0] ?? '';
+  results.bOnlyAbsentInRepo1Log = !gitLog().split('\n').includes('Add b-only.sql');
+
+  // switch back to repo1 through the picker: the tree shows repo1's files only
+  await win.locator('.git-repo-picker select').selectOption(REPO);
+  await win.waitForTimeout(800);
+  results.repo1RowsBack = await win.locator('.git-row[title="one.sql"]').first().isVisible().catch(() => false);
+  results.bOnlyRowGoneWhileRepo1Active = !(await win.locator('.git-row[title="b-only.sql"]').first().isVisible().catch(() => false));
+
+  // create a script in repo1: the commit must land in repo1's log
+  await hoverHeading(win);
+  await win.locator('[title="New file"]').first().dispatchEvent('click');
+  await win.waitForTimeout(300);
+  await win.locator('.git-input-row input').fill('a-only.sql');
+  await win.locator('.git-input-row input').press('Enter');
+  await win.waitForTimeout(1_000);
+  results.commitAOnlyInRepo1 = gitLog().split('\n')[0] ?? '';
+  results.aOnlyAbsentInRepo2Log = !gitLog2().split('\n').includes('Add a-only.sql');
+  results.bOnlyFileInRepo2OnDisk = fs.existsSync(path.join(REPO2, 'b-only.sql'));
+
   // delete the scripts through the context menu
   await win.locator('.git-row[title="one.sql"]').first().dispatchEvent('contextmenu');
   await win.waitForTimeout(500);
@@ -172,7 +212,15 @@ try {
   results.commitAfterNestedDelete = gitLog().split('\n')[0] ?? '';
   results.nestedFileGone = !fs.existsSync(path.join(REPO, 'grp2', 'inside.sql'));
 
-  // close the repository
+  // close repo1: repo2 stays open (the picker still lists it)
+  await hoverHeading(win);
+  await win.locator('[title="Close repository"]').first().dispatchEvent('click');
+  await win.waitForTimeout(800);
+  results.optionsAfterFirstClose = await win.locator('.git-repo-picker option').count();
+
+  // switch to repo2 and close it: the empty state returns
+  await win.locator('.git-repo-picker select').selectOption(REPO2);
+  await win.waitForTimeout(800);
   await hoverHeading(win);
   await win.locator('[title="Close repository"]').first().dispatchEvent('click');
   await win.waitForTimeout(500);

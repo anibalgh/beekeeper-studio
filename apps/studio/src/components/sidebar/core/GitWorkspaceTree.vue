@@ -12,6 +12,12 @@
               v-if="isOpen"
             >
               <a
+                @click.prevent="openExisting"
+                title="Open repository…"
+              >
+                <i class="material-icons">folder_open</i>
+              </a>
+              <a
                 @click.prevent="startNewFile('.')"
                 title="New file"
               >
@@ -38,6 +44,24 @@
               </a>
             </div>
           </div>
+        </div>
+
+        <!-- repo picker: one option per open repository -->
+        <div
+          class="git-repo-picker"
+          v-if="openRepos.length"
+        >
+          <select
+            :value="repoPath"
+            @change="onRepoSelect"
+          >
+            <option
+              v-for="repo in openRepos"
+              :key="repo.repoPath"
+              :value="repo.repoPath"
+              :title="repo.repoPath"
+            >{{ repoOptionLabel(repo) }}</option>
+          </select>
         </div>
 
         <div
@@ -211,7 +235,17 @@ export default Vue.extend({
       inputMode: null as 'new' | 'rename' | 'rename-group' | null,
       inputTarget: null as string | null,
       inputValue: '',
+      // per-repository snapshot of the tree state above, saved when the active
+      // repo changes so expansion/selection survives switching repos
+      localTreeState: {} as Record<string, { expandedDirs: string[], dirListings: Record<string, { groups: string[], files: GitFileEntry[] }>, selectedFile: string | null }>,
     }
+  },
+  watch: {
+    repoPath(newPath: string | null, oldPath: string | null) {
+      if (newPath === oldPath) return
+      this.saveLocalTreeState(oldPath)
+      this.loadLocalTreeState(newPath)
+    },
   },
   computed: {
     /** State of the active repository; null when nothing is open */
@@ -244,6 +278,9 @@ export default Vue.extend({
     },
     tree() {
       return this.repo?.tree ?? null
+    },
+    openRepos(): GitRepoState[] {
+      return this.$store.getters['gitWorkspaces/openRepos']
     },
     dirtyCount(): number {
       return this.dirty.length
@@ -287,8 +324,8 @@ export default Vue.extend({
       const dir = this.pickDirectory()
       if (!dir) return
       try {
+        // the repoPath watcher swaps the per-repo tree state on switch
         await this.$store.dispatch('gitWorkspaces/open', { repoPath: dir })
-        this.resetLocalState()
       } catch (ex: any) {
         this.$noty.error(ex?.message ?? String(ex))
       }
@@ -299,7 +336,6 @@ export default Vue.extend({
       if (!dir) return
       try {
         await this.$store.dispatch('gitWorkspaces/initRepo', { dir })
-        this.resetLocalState()
       } catch (ex: any) {
         this.$noty.error(ex?.message ?? String(ex))
       }
@@ -308,7 +344,6 @@ export default Vue.extend({
     async closeRepo() {
       if (!this.repoPath) return
       await this.$store.dispatch('gitWorkspaces/close', { repoPath: this.repoPath })
-      this.resetLocalState()
     },
 
     async refresh() {
@@ -336,6 +371,45 @@ export default Vue.extend({
       this.dirListings = {}
       this.expandedDirs = []
       this.selectedFile = null
+      this.cancelInput()
+    },
+
+    // ---- repo picker -----------------------------------------------------
+
+    async onRepoSelect(event: Event) {
+      const value = (event.target as HTMLSelectElement).value
+      if (!value || value === this.repoPath) return
+      try {
+        await this.$store.dispatch('gitWorkspaces/setActive', { repoPath: value })
+      } catch (ex: any) {
+        this.$noty.error(ex?.message ?? String(ex))
+      }
+    },
+
+    repoOptionLabel(repo: GitRepoState): string {
+      const parts = repo.repoPath.replace(/[/\\]+$/, '').split(/[/\\]/)
+      const name = parts[parts.length - 1] || repo.repoPath
+      return repo.dirty.length ? `${name} ●` : name
+    },
+
+    saveLocalTreeState(repoPath: string | null) {
+      if (!repoPath) return
+      this.$set(this.localTreeState, repoPath, {
+        expandedDirs: [...this.expandedDirs],
+        dirListings: { ...this.dirListings },
+        selectedFile: this.selectedFile,
+      })
+    },
+
+    loadLocalTreeState(repoPath: string | null) {
+      const saved = repoPath ? this.localTreeState[repoPath] : undefined
+      if (saved) {
+        this.expandedDirs = [...saved.expandedDirs]
+        this.dirListings = { ...saved.dirListings }
+        this.selectedFile = saved.selectedFile
+      } else {
+        this.resetLocalState()
+      }
       this.cancelInput()
     },
 
@@ -565,6 +639,14 @@ export default Vue.extend({
 </script>
 
 <style lang="scss" scoped>
+.git-repo-picker {
+  padding: 0 0.5rem 0.5rem;
+
+  select {
+    width: 100%;
+  }
+}
+
 .git-status-row {
   display: flex;
   flex-wrap: wrap;
