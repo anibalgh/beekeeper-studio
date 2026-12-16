@@ -103,6 +103,7 @@ import addScopeToPluginData from './20261011_add_scope_to_plugin_data'
 import splitThemeDarkFlag from './20260908_split_theme_dark_flag'
 import addGithubPluginSetting from './20261021_add_github_plugin_setting.js'
 import addConfirmWindowCloseSetting from './20260929_add_confirm_window_close_setting'
+import addTypographySettings from './20261216_add_typography_settings'
 import addPluginEntryCache from './20261026_add_plugin_entry_cache.js'
 import addThemeEntryCache from './20261105_add_theme_entry_cache.js'
 
@@ -167,7 +168,8 @@ const realMigrations = [
   addGithubPluginSetting,
   addConfirmWindowCloseSetting,
   addPluginEntryCache,
-  addThemeEntryCache
+  addThemeEntryCache,
+  addTypographySettings
 ]
 
 // fixtures require the models

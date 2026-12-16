@@ -1,5 +1,5 @@
 <template>
-  <div class="style-wrapper" :style="{ '--editor-font-size': `${editorFontSize}px` }">
+  <div class="style-wrapper" :style="typographyStyle">
     <div
       class="beekeeper-studio-wrapper"
       :class="{ 'beekeeper-studio-minimal-mode': $store.getters.minimalMode }"
@@ -80,6 +80,7 @@ import ImportConnectionsModal from '@/components/data/ImportConnectionsModal.vue
 import TimeAgo from 'javascript-time-ago'
 import EnterLicenseModal from './components/ultimate/EnterLicenseModal.vue'
 import { AppEvent } from './common/AppEvent'
+import { buildTypographyStyle, clampFontSize, computeRootFontSizePx } from '@/common/typography'
 import globals from './common/globals'
 import NotificationManager from './components/NotificationManager.vue'
 import Noty from 'noty';
@@ -148,10 +149,33 @@ export default Vue.extend({
       'licenseDaysLeft': 'licenses/licenseDaysLeft',
     }),
     editorFontSize() {
-      return this.$store.state.settings?.settings?.editorFontSize?.value || 14
-    }
+      return clampFontSize(this.$store.state.settings?.settings?.editorFontSize?.value)
+    },
+    appFontSize() {
+      return clampFontSize(this.$store.state.settings?.settings?.appFontSize?.value)
+    },
+    appFontFamily() {
+      return String(this.$store.state.settings?.settings?.appFontFamily?.value || '')
+    },
+    workspaceFontFamily() {
+      return String(this.$store.state.settings?.settings?.workspaceFontFamily?.value || '')
+    },
+    typographyStyle() {
+      return buildTypographyStyle({
+        appFontFamily: this.appFontFamily,
+        appFontSize: this.appFontSize,
+        workspaceFontFamily: this.workspaceFontFamily,
+        editorFontSize: this.editorFontSize,
+      })
+    },
   },
   watch: {
+    appFontSize: {
+      immediate: true,
+      handler(val: number) {
+        document.documentElement.style.fontSize = computeRootFontSizePx(val)
+      },
+    },
     database() {
       log.info('database changed', this.database)
     },
