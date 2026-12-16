@@ -244,7 +244,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 - **Verificación**: `cd apps/studio && pnpm test:unit tests/vitest/unit/backend/lib/git/GitWorkspaceService.spec.ts`.
 - **Commit**: `plan(T10.1): fix swapped ahead/behind counts in GitWorkspaceService.status`.
 
-### T10.2 Fallback real de autor git en `GitWorkspaceService.commit()`
+### [x] T10.2 Fallback real de autor git en `GitWorkspaceService.commit()`
 - **Archivo**: `apps/studio/src/backend/lib/git/GitWorkspaceService.ts` (+ `GitWorkspaceService.spec.ts`).
 - **Problema**: el constructor fija `DEFAULT_USER_NAME`/`DEFAULT_USER_EMAIL` y `commit()` pasa `-c user.name=... -c user.email=...` siempre, sobrescribiendo la identidad configurada del usuario en `.git/config` o `~/.gitconfig`.
 - **Pasos**:
@@ -347,6 +347,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T7.6 | 8d70bbe15 | Verificación final: unit 4150 passed (4 pre-existentes locale TableLength); guards 5/5; lint 0 errores; e2e git verde; unlocked-check 9/9; Sección 7 completa |
 | 2026-12-16 | T9.1 | 1655b24e7 | Wiring firma Windows: passthrough WIN_CSC_LINK/WIN_CSC_KEY_PASSWORD en publicar-release.yml y studio-build-non-production.yml; README EN/ES |
 | 2026-12-16 | T8.1/T8.2 | 6600fa998 | macOS en CI bloqueado: run 49822593556 demostró runners macOS inexistentes para el plan del repo (cancelled en cola ~16 min; job release skipped → pipeline sin release); pata macos revertida, hallazgo documentado en workflow + READMEs; Sección 8 cerrada como diferida (requiere runner self-hosted). Verificación: run publicar 49827109956 success → release publicar-6600fa9 (4 assets win+linux); build non-production del sha también success |
-| 2026-12-16 | T10.1 | (este commit) | `ahead`/`behind` invertidos en `GitWorkspaceService.status()` corregidos; spec con remoto divergido (26/26 verdes) |
+| 2026-12-16 | T10.1 | 003fdea8d | `ahead`/`behind` invertidos en `GitWorkspaceService.status()` corregidos; spec con remoto divergido (26/26 verdes) |
+| 2026-12-16 | T10.2 | (este commit) | `GitWorkspaceService.commit()` respeta `user.name`/`user.email` configurados y cae a default solo si faltan (28/28 verdes) |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).

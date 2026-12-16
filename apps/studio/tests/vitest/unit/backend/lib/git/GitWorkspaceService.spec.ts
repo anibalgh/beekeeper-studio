@@ -286,4 +286,46 @@ describe("GitWorkspaceService", () => {
       expect(listing.files).toHaveLength(8);
     });
   });
+
+  describe("commit author resolution", () => {
+    it("uses repo/global git config when configured", async () => {
+      const customDir = fs.mkdtempSync(path.join(os.tmpdir(), "bks-git-author-"));
+      try {
+        git(customDir, "init", "--initial-branch=main");
+        git(customDir, "config", "commit.gpgsign", "false");
+        git(customDir, "config", "user.name", "Ada Lovelace");
+        git(customDir, "config", "user.email", "ada@example.com");
+
+        const customSvc = new GitWorkspaceService(customDir);
+        await customSvc.createFile("hello.sql", "select 1;");
+        const author = git(customDir, "log", "-1", "--format=%an <%ae>").trim();
+        expect(author).toBe("Ada Lovelace <ada@example.com>");
+      } finally {
+        fs.rmSync(customDir, { recursive: true, force: true });
+      }
+    });
+
+    it("falls back to default author when git config is absent", async () => {
+      const noCfgDir = fs.mkdtempSync(path.join(os.tmpdir(), "bks-git-noauth-"));
+      const prevGlobal = process.env.GIT_CONFIG_GLOBAL;
+      const prevSystem = process.env.GIT_CONFIG_SYSTEM;
+      try {
+        process.env.GIT_CONFIG_GLOBAL = "/dev/null";
+        process.env.GIT_CONFIG_SYSTEM = "/dev/null";
+        git(noCfgDir, "init", "--initial-branch=main");
+        git(noCfgDir, "config", "commit.gpgsign", "false");
+
+        const noCfgSvc = new GitWorkspaceService(noCfgDir);
+        await noCfgSvc.createFile("fallback.sql", "select 1;");
+        const author = git(noCfgDir, "log", "-1", "--format=%an <%ae>").trim();
+        expect(author).toBe("Beekeeper Studio <beekeeper-studio@localhost>");
+      } finally {
+        if (prevGlobal === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+        else process.env.GIT_CONFIG_GLOBAL = prevGlobal;
+        if (prevSystem === undefined) delete process.env.GIT_CONFIG_SYSTEM;
+        else process.env.GIT_CONFIG_SYSTEM = prevSystem;
+        fs.rmSync(noCfgDir, { recursive: true, force: true });
+      }
+    });
+  });
 });

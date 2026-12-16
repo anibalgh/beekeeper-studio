@@ -69,14 +69,14 @@ const DEFAULT_USER_EMAIL = "beekeeper-studio@localhost";
  */
 export class GitWorkspaceService {
   private repoPath: string;
-  private userName: string;
-  private userEmail: string;
+  private userName?: string;
+  private userEmail?: string;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(repoPath: string, options: GitWorkspaceServiceOptions = {}) {
     this.repoPath = path.resolve(repoPath);
-    this.userName = options.userName ?? DEFAULT_USER_NAME;
-    this.userEmail = options.userEmail ?? DEFAULT_USER_EMAIL;
+    this.userName = options.userName;
+    this.userEmail = options.userEmail;
   }
 
   getRoot(): string {
@@ -110,11 +110,18 @@ export class GitWorkspaceService {
     }
   }
 
-  /** Commit with an explicit author so commits succeed even without git config. */
+  private async gitConfig(key: string): Promise<string> {
+    const out = await this.git(["config", "--get", key], { allowFailure: true });
+    return out.trim();
+  }
+
+  /** Commit, respecting repo/global git config and falling back to defaults when unset. */
   private async commit(message: string): Promise<GitCommitResult> {
+    const name = this.userName ?? ((await this.gitConfig("user.name")) || DEFAULT_USER_NAME);
+    const email = this.userEmail ?? ((await this.gitConfig("user.email")) || DEFAULT_USER_EMAIL);
     const out = await this.git([
-      "-c", `user.name=${this.userName}`,
-      "-c", `user.email=${this.userEmail}`,
+      "-c", `user.name=${name}`,
+      "-c", `user.email=${email}`,
       "commit",
       "-m", message,
     ]);
