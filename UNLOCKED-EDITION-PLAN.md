@@ -36,7 +36,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] Sección 8 — macOS en CI: **bloqueado por el plan del repo** (run 49822593556: pata macOS cancelled en cola ~16 min y job `release` skipped como consecuencia); pata revertida; documentado en workflow + README EN/ES; requiere runner self-hosted para reabrir
 - [x] Sección 9 — Firma Windows: wiring preparado (passthrough `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` en ambos workflows); se activará sola con certificado comprado (T9.2 futuro)
 - [x] Sección 10 — Correcciones y deuda técnica (T10.1–T10.4): `ahead`/`behind` invertidos en `GitWorkspaceService`, fallback real de autor git, guard `repoPath` en `TabQueryEditor`, `LC_ALL=en_US.UTF-8` en `test:unit` + script `typecheck` — *2026-12-16*
-- [ ] Sección 11 — Mejoras funcionales y UX en Git Workspaces (T11.1–T11.4): `fetch`/`pull` desde servicio y UI, crear/eliminar grupos desde el árbol, mensaje de commit opcional/editable + cierre/aviso de tabs al cerrar repo, refresh on-focus
+- [x] Sección 11 — Mejoras funcionales y UX en Git Workspaces (T11.1–T11.4): `fetch`/`pull` desde servicio y UI, crear/eliminar grupos desde el árbol, mensaje de commit opcional/editable + cierre/aviso de tabs al cerrar repo, refresh on-focus — *2026-12-16*
 
 ---
 
@@ -299,7 +299,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 - **Verificación**: specs de componente/tabs + verificación headless.
 - **Commit**: `plan(T11.3): optional commit message and clean tab handling on repo close`.
 
-### T11.4 Auto-refresh de árbol y status al enfocar la ventana
+### [x] T11.4 Auto-refresh de árbol y status al enfocar la ventana
 - **Archivos**: `GitWorkspaceTree.vue` / `App.vue` / `GitWorkspacesModule.ts` (+ specs).
 - **Diseño**: al dispararse `window` `focus` (con debounce/throttle, ej. ≥2s) mientras hay repos abiertos y la pestaña git está activa (o para el repo activo), despachar `refreshStatus` + `refreshTree` para reflejar cambios hechos externamente en terminal/editor sin pulsar *Refresh* manual.
 - **Verificación**: spec unitario con evento `focus` + prueba manual/headless modificando un archivo en disco.
@@ -354,6 +354,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T10.4 | dbff8c4e1 | Auditoría de getters cloud residuales: sin callers vivos en UI; plumbing intacto |
 | 2026-12-16 | T11.1 | ecdc4df88 | `fetch()` y `pull()` (`--ff-only`) en servicio, handlers IPC, módulo Vuex y `GitWorkspaceTree.vue`; 77/77 specs git verdes |
 | 2026-12-16 | T11.2 | 1d8370192 | `createGroup()` y `deleteGroup()` en servicio, handlers IPC, Vuex y `GitWorkspaceTree.vue` (botón + menú contexto + poda de subtree); 80/80 specs git verdes |
-| 2026-12-16 | T11.3 | (este commit) | Modal de mensaje de commit opcional en `TabQueryEditor.vue` (`saveGitFile(message?)`) + cierre de tabs vinculadas vía `AppEvent.closeGitRepoTabs` en `CoreTabs.vue`; 41/41 specs verdes |
+| 2026-12-16 | T11.3 | 616e5507c | Modal de mensaje de commit opcional en `TabQueryEditor.vue` (`saveGitFile(message?)`) + cierre de tabs vinculadas vía `AppEvent.closeGitRepoTabs` en `CoreTabs.vue`; 41/41 specs verdes |
+| 2026-12-16 | T11.4 | (este commit) | Auto-refresh de status/árbol con throttle (2s) al enfocar la ventana (`focus`) en `GitWorkspaceTree.vue`; 82/82 specs git verdes |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).

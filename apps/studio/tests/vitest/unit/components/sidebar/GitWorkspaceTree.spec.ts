@@ -504,5 +504,33 @@ describe("GitWorkspaceTree.vue", () => {
       await wrapper.vm.closeRepo();
       expect(emitted).toEqual([OPEN_INFO.repoPath]);
     });
+
+    it("refreshes active repo on window focus with throttling", async () => {
+      responses({
+        "gitWorkspace/open": OPEN_INFO,
+        "gitWorkspace/listTree": { groups: [], files: [] },
+        "gitWorkspace/status": { branch: "main", ahead: 0, behind: 0, dirty: [] },
+      });
+      const wrapper = mountTree();
+      pickDir.mockReturnValue([OPEN_INFO.repoPath]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+
+      mockSend.mockClear();
+      window.dispatchEvent(new Event("focus"));
+      await Vue.nextTick();
+      await new Promise((r) => setTimeout(r, 10));
+
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/listTree", { repoPath: OPEN_INFO.repoPath });
+      expect(mockSend).toHaveBeenCalledWith("gitWorkspace/status", { repoPath: OPEN_INFO.repoPath });
+
+      // Second focus within 2s is throttled
+      mockSend.mockClear();
+      window.dispatchEvent(new Event("focus"));
+      await Vue.nextTick();
+      expect(mockSend).not.toHaveBeenCalled();
+
+      wrapper.destroy();
+    });
   });
 });

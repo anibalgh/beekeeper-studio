@@ -251,7 +251,14 @@ export default Vue.extend({
       // per-repository snapshot of the tree state above, saved when the active
       // repo changes so expansion/selection survives switching repos
       localTreeState: {} as Record<string, { expandedDirs: string[], dirListings: Record<string, { groups: string[], files: GitFileEntry[] }>, selectedFile: string | null }>,
+      lastFocusRefreshAt: 0,
     }
+  },
+  mounted() {
+    window.addEventListener('focus', this.onWindowFocus)
+  },
+  beforeDestroy() {
+    window.removeEventListener('focus', this.onWindowFocus)
   },
   watch: {
     repoPath(newPath: string | null, oldPath: string | null) {
@@ -367,6 +374,19 @@ export default Vue.extend({
         await this.$store.dispatch('gitWorkspaces/refreshTree', { repoPath: this.repoPath })
       } catch (ex: any) {
         this.$noty.error(ex?.message ?? String(ex))
+      }
+    },
+
+    async onWindowFocus() {
+      if (!this.repoPath) return
+      const now = Date.now()
+      if (now - this.lastFocusRefreshAt < 2000) return
+      this.lastFocusRefreshAt = now
+      try {
+        await this.$store.dispatch('gitWorkspaces/refreshTree', { repoPath: this.repoPath })
+        await this.refreshExpandedListings()
+      } catch {
+        // background focus refresh fails silently; explicit Refresh surfaces errors
       }
     },
 
