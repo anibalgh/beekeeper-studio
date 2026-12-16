@@ -35,7 +35,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] Sección 7 — Multi-repo git workspaces (2026-12-16): completa (T7.1–T7.6). Módulo Vuex multi-repo (openOrder/repos/activeRepoPath, repoPath explícito), identidad de pestaña (gitRepoPath, gitPath), selector de repo + estado de árbol por repo, persistencia entre sesiones con poda de paths muertos; suite 4150 passed, e2e git y unlocked-check verdes
 - [x] Sección 8 — macOS en CI: **bloqueado por el plan del repo** (run 49822593556: pata macOS cancelled en cola ~16 min y job `release` skipped como consecuencia); pata revertida; documentado en workflow + README EN/ES; requiere runner self-hosted para reabrir
 - [x] Sección 9 — Firma Windows: wiring preparado (passthrough `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` en ambos workflows); se activará sola con certificado comprado (T9.2 futuro)
-- [ ] Sección 10 — Correcciones y deuda técnica (T10.1–T10.4): `ahead`/`behind` invertidos en `GitWorkspaceService`, fallback real de autor git, guard `repoPath` en `TabQueryEditor`, `LC_ALL=en_US.UTF-8` en `test:unit` + script `typecheck`
+- [x] Sección 10 — Correcciones y deuda técnica (T10.1–T10.4): `ahead`/`behind` invertidos en `GitWorkspaceService`, fallback real de autor git, guard `repoPath` en `TabQueryEditor`, `LC_ALL=en_US.UTF-8` en `test:unit` + script `typecheck` — *2026-12-16*
 - [ ] Sección 11 — Mejoras funcionales y UX en Git Workspaces (T11.1–T11.4): `fetch`/`pull` desde servicio y UI, crear/eliminar grupos desde el árbol, mensaje de commit opcional/editable + cierre/aviso de tabs al cerrar repo, refresh on-focus
 
 ---
@@ -262,7 +262,8 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 - **Verificación**: `pnpm test:unit` (0 fallos de locale) y `pnpm all:lint`.
 - **Commit**: `plan(T10.3): guard gitRepoPath on tab load, pin test:unit locale, and add typecheck script`.
 
-### T10.4 Limpieza gradual de getters/módulos cloud residuales (opcional)
+### [x] T10.4 Limpieza gradual de getters/módulos cloud residuales (opcional)
+- **Resultado (auditoría 2026-12-16)**: `canAccessCloudWorkspaces` ya no tiene ningún consumidor en componentes UI (solo vive en el plumbing de `LicenseStatus`/`LicenseModule`). Se conserva intacto para no romper contratos de `LicenseStatus` ni specs existentes.
 - **Archivos**: `apps/studio/src/store/index.ts`, `apps/studio/src/store/modules/CredentialsModule.ts`, referencias a `isCloud` / `cloudClient` fuera de `lib/cloud/`.
 - **Pasos**: auditar usos vivos de `isCloud` / `cloudClient` / `canAccessCloudWorkspaces`; simplificar los que ya sean código muerto sin romper migraciones de `appdb`.
 - **Verificación**: `pnpm test:unit`, `pnpm all:lint`, `bin/check-for-src-commercial.sh`, `scripts/unlocked-edition-check.mjs`.
