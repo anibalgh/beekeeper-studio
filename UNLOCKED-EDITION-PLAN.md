@@ -32,6 +32,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] T4.2 Verificación headless end-to-end — *2026-12-15: A/B con flag on/off prueba que el parche invierte el gating (trial noty solo con flag off; picker/título/queries/edit-data solo con flag on). Dropdown de plugins muestra "No Plugins…" IGUAL en ambas ediciones → es config de plugin system (officialDisabled=true en default.config.ini), no un gate de licencia; pre-existente, fuera de alcance*
 - [x] T4.3 Build AppImage + smoke — *2026-12-15: `dist_electron/Beekeeper Studio-6.3.5.AppImage` (349M) construido; smoke headless: app arranca (8 procesos Electron), sin crash*
 - [x] T5.x Git workspaces reemplazando Cloud workspaces (sección 5, al final) — *2026-12-15: completa (T5.1–T5.7). GitWorkspaceService + handlers IPC + módulo Vuex + GitWorkspaceTree + tabs file-backed; cloud retirado de la UI; e2e headless verde; suite unit 4121/4126*
+- [ ] Sección 7 — Multi-repo git workspaces (2026-12-16): T7.1 diseño ✅; T7.2–T7.6 pendientes
 
 ---
 
@@ -190,9 +191,22 @@ Tareas manejables, una por commit, cada una verificada antes de marcarla. Orden:
 
 ### Ideas diferidas (fuera del alcance implementable ahora)
 
-- Multi-repo por ventana en git workspaces: diseño grande, solo con necesidad real de uso diario.
-- Firma de código Windows: requiere certificado de compra.
-- Binarios macOS en CI del fork: requiere plan/runners macOS disponibles.
+- ~~Multi-repo por ventana en git workspaces~~ → **promovido a Sección 7** (necesidad real de uso diaria, 2026-12-16).
+- Firma de código Windows: requiere certificado de compra → Sección 9 (wiring preparado, sin certificado no se verifica end-to-end).
+- Binarios macOS en CI del fork: requiere plan/runners macOS disponibles → Sección 8.
+
+---
+
+## Sección 7 — Multi-repo git workspaces (2026-12-16)
+
+Diseño fino: `MULTI-REPO-GIT-WORKSPACES-DESIGN.md`. Backend sin cambios (el registry IPC ya es multi-repo); el trabajo es estado del módulo Vuex, identidad de pestañas compuesta, selector de repo en la UI y persistencia entre sesiones.
+
+- [x] T7.1 Diseño fino del multi-repo — *2026-12-16: `MULTI-REPO-GIT-WORKSPACES-DESIGN.md` (decisiones D1–D5: estado colección + openOrder, acciones con repoPath explícito, selector de repo con estado local claveado por repo, identidad de pestaña (gitRepoPath, gitPath), persistencia user_setting `gitWorkspace.openRepos`)*
+- [ ] T7.2 Módulo Vuex multi-repo: `GitWorkspacesState` → `{ openOrder, repos: Record<string, GitRepoState>, activeRepoPath }`; acciones con `repoPath` explícito; getters `activeRepo`/`openRepos`; specs del módulo actualizados + specs nuevos de multi-repo. Commit: `plan(T7.2): multi-repo git workspace state`
+- [ ] T7.3 Identidad de pestañas compuesta: `AppEvent.openGitFile` payload `{repoPath, relPath}`; `CoreTabs.openGitFile`; `TransportOpenTab.matches()` por (gitRepoPath, gitPath); `TabQueryEditor` gitRepoPath en save/load. Commit: `plan(T7.3): tab identity (repoPath, relPath)`
+- [ ] T7.4 UI: selector de repo en `GitWorkspaceTree.vue` + estado local de árbol claveado por repo + specs de componente; extensión de `scripts/git-workspaces-e2e.mjs` (dos repos abiertos a la vez, edits en ambos, commits en el repo correcto). Commit: `plan(T7.4): repo selector UI + e2e two repos`
+- [ ] T7.5 Persistencia entre sesiones: clave `user_setting` `gitWorkspace.openRepos` (JSON array), write en open/close, restore al arrancar con poda de paths muertos. Commit: `plan(T7.5): persist open git repos across sessions`
+- [ ] T7.6 Verificación final: suite unit completa + e2e git + `scripts/unlocked-edition-check.mjs` headless; actualizar este plan. Commit: `plan(T7.6): multi-repo verification`
 
 ## Registro de ejecución
 
@@ -229,5 +243,6 @@ Tareas manejables, una por commit, cada una verificada antes de marcarla. Orden:
 | 2026-12-15 | T6.1 | (este commit) | `BKS_LINUX_TARGETS` en electron-builder-config + script raíz `bks:build` fija appimage,deb; build local sale 0 y produce AppImage |
 | 2026-12-15 | post-plan | (este commit) | Documentación y marca del fork: README.md/README-es.md con sección del fork (edición desbloqueada, git workspaces, pipeline `publicar`, gate CI); CLAUDE.md nota de fork; GUI: línea de versión de la pantalla de conexión → "DarkSite-X (Completa) 6.3.6" y panel About nativo copyright "DarkSite-X (Completa)". Análisis de botón de licencia residual: ninguna superficie alcanzable en el build actual (todos los upsells gateados por isCommunity/isUltimate/isTrial/isCloud = falsos; barrido headless exhaustivo 0 hits) |
 | 2026-12-15 | post-plan | 976dbbd3f, a2e3d3d5e | RPM en la generación de binarios: script raíz `bks:build` fija `BKS_LINUX_TARGETS=appimage,deb,rpm` (local verificado: AppImage 349M + deb 267M + rpm 218M, header válido 6.3.6 x86_64); `publicar-release.yml`: step `Install rpm packaging tool` en ubuntu (la imagen del runner no trae rpm, cf. studio-build-non-production.yml), build `--linux appimage deb rpm`, upload de `*.rpm`; docs actualizadas (AGENTS.md, README EN/ES). Fix Windows: el prefijo POSIX de env en el script de raíz rompió el leg windows-2022 (cmd.exe no lo parsea) → `cross-env` como devDependency de raíz (patrón ya usado en los scripts de studio). Pipeline publicar completo verde (run 49674585671); release `publicar-a2e3d3d` con 4 assets: rpm 228M + deb 275M + AppImage 365M + exe 283M |
+| 2026-12-16 | T7.1 | (este commit) | Diseño multi-repo: `MULTI-REPO-GIT-WORKSPACES-DESIGN.md` (D1 estado colección+openOrder, D2 selector UI+estado local por repo, D3 identidad pestaña (gitRepoPath, gitPath), D4 persistencia user_setting, D5 backend sin cambios); Sección 7 del plan creada (T7.1–T7.6) |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
