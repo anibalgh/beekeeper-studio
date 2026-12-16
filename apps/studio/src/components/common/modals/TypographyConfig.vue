@@ -17,10 +17,7 @@
         </button>
       </div>
 
-      <control-row
-        title="Font family"
-        description="Select a system/installed font or enter any CSS font-family."
-      >
+      <control-row title="Font">
         <div class="font-controls">
           <select
             class="form-control"
@@ -47,10 +44,7 @@
         </div>
       </control-row>
 
-      <control-row
-        title="Font size (px)"
-        description="Base UI text size (10–28 px). Default is 14 px."
-      >
+      <control-row title="Size">
         <div class="size-controls">
           <input
             type="range"
@@ -97,10 +91,7 @@
         </button>
       </div>
 
-      <control-row
-        title="Font family"
-        description="Select a monospace/system font or enter any CSS font-family."
-      >
+      <control-row title="Font">
         <div class="font-controls">
           <select
             class="form-control"
@@ -127,10 +118,7 @@
         </div>
       </control-row>
 
-      <control-row
-        title="Font size (px)"
-        description="Editor, results, and sidebar size (10–28 px). Also adjusted by View zoom shortcuts."
-      >
+      <control-row title="Size">
         <div class="size-controls">
           <input
             type="range"
@@ -294,20 +282,53 @@ export default Vue.extend({
   }
 }
 
+.typography-config ::v-deep .control-row {
+  padding-inline: 0.5rem;
+  margin-bottom: 0.75rem;
+  align-items: flex-start;
+
+  .control-info {
+    padding-top: 0.45rem;
+  }
+
+  .control {
+    flex: 0 0 22rem;
+    width: 22rem;
+    max-width: 100%;
+  }
+}
+
 .font-controls {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  min-width: 16rem;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+
+  select.form-control,
+  input.form-control {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    text-overflow: ellipsis;
+  }
 }
 
 .size-controls {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  width: 100%;
+
+  input[type="range"] {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 
   .size-number {
     width: 4.5rem;
+    flex: 0 0 auto;
+    box-sizing: border-box;
   }
 }
 
