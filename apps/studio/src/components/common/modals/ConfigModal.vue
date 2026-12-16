@@ -11,6 +11,9 @@
       <config-page id="themes" title="Themes" icon="palette">
         <themes-config />
       </config-page>
+      <config-page id="typography" title="Typography" icon="font_download">
+        <typography-config />
+      </config-page>
       <config-page id="plugins" title="Plugins" icon="extension" fill-height>
         <plugins-config @loading="loadingPlugins = $event" />
       </config-page>
@@ -25,6 +28,7 @@ import BaseModal from "@/components/common/modals/BaseModal.vue";
 import Config from "@/components/common/config/Config.vue";
 import ConfigPage from "@/components/common/config/ConfigPage.vue";
 import ThemesConfig from "./ThemesConfig.vue";
+import TypographyConfig from "./TypographyConfig.vue";
 import PluginsConfig from "./PluginsConfig.vue";
 
 export default Vue.extend({
@@ -33,6 +37,7 @@ export default Vue.extend({
     Config,
     ConfigPage,
     ThemesConfig,
+    TypographyConfig,
     PluginsConfig,
   },
   data() {

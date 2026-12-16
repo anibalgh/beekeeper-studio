@@ -37,7 +37,7 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] Sección 9 — Firma Windows: wiring preparado (passthrough `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` en ambos workflows); se activará sola con certificado comprado (T9.2 futuro)
 - [x] Sección 10 — Correcciones y deuda técnica (T10.1–T10.4): `ahead`/`behind` invertidos en `GitWorkspaceService`, fallback real de autor git, guard `repoPath` en `TabQueryEditor`, `LC_ALL=en_US.UTF-8` en `test:unit` + script `typecheck` — *2026-12-16*
 - [x] Sección 11 — Mejoras funcionales y UX en Git Workspaces (T11.1–T11.4): `fetch`/`pull` desde servicio y UI, crear/eliminar grupos desde el árbol, mensaje de commit opcional/editable + cierre/aviso de tabs al cerrar repo, refresh on-focus — *2026-12-16*
-- [ ] Sección 12 — Tipografía configurable (T12.1–T12.3): perfil independiente para aplicativo/componentes (`appFontFamily`, `appFontSize`) y para query/resultados/panel izquierdo (`workspaceFontFamily`, `editorFontSize`) + UI en `ConfigModal`
+- [x] Sección 12 — Tipografía configurable (T12.1–T12.3): perfil independiente para aplicativo/componentes (`appFontFamily`, `appFontSize`) y para query/resultados/panel izquierdo (`workspaceFontFamily`, `editorFontSize`) + UI en `ConfigModal` — *2026-12-16*
 
 ---
 
@@ -326,7 +326,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 - **Verificación**: `cd apps/studio && pnpm build:vite` + inspección headless.
 - **Commit**: `plan(T12.2): wire primary sidebar and tabulator results to workspace typography variables`.
 
-### T12.3 UI `TypographyConfig.vue` en `ConfigModal.vue` + specs
+### [x] T12.3 UI `TypographyConfig.vue` en `ConfigModal.vue` + specs
 - **Archivos**: `apps/studio/src/components/common/modals/TypographyConfig.vue`, `apps/studio/src/components/common/modals/ConfigModal.vue`, spec unitario `tests/vitest/unit/components/common/modals/TypographyConfig.spec.ts`.
 - **Diseño**:
   - Nueva página `Typography` en `ConfigModal` con dos secciones: **Application & Components** (`appFontFamily`, `appFontSize`) y **Query Editor, Results & Left Sidebar** (`workspaceFontFamily`, `editorFontSize`).
@@ -387,6 +387,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T11.4 | 4fe76262c | Auto-refresh de status/árbol con throttle (2s) al enfocar la ventana (`focus`) en `GitWorkspaceTree.vue`; 82/82 specs git verdes |
 | 2026-12-16 | post-plan | 82e4c7dbb | Verificación completa Secciones 10–11: `test:unit` 4165+213 (0 fallos), `all:lint` 0 errores, guards 5/5, `pnpm build` OK, `unlocked-edition-check` 9/9, `git-workspaces-e2e` verde; trigger release `publicar` |
 | 2026-12-16 | T12.1 | 6a2222f11 | Migración `20261216_add_typography_settings`, helper `src/common/typography.ts` + wiring en `App.vue`; 4/4 specs verdes |
-| 2026-12-16 | T12.2 | (este commit) | `.primary-sidebar` y `.tabulator` conectados a `--workspace-font-family` y `--workspace-font-size`; `build:vite` verde |
+| 2026-12-16 | T12.2 | 15f4736ea | `.primary-sidebar` y `.tabulator` conectados a `--workspace-font-family` y `--workspace-font-size`; `build:vite` verde |
+| 2026-12-16 | T12.3 | (este commit) | `TypographyConfig.vue` en `ConfigModal.vue` (2 perfiles independientes, fuentes locales + custom, vista previa, reset); specs `6/6`, `all:lint` 0 errores, `pnpm build` verde |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
