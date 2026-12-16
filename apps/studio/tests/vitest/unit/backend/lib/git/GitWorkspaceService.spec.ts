@@ -229,6 +229,42 @@ describe("GitWorkspaceService", () => {
       removeOrigin();
     });
 
+    it("status reports ahead and behind counts accurately when diverged", async () => {
+      const bareDir = fs.mkdtempSync(path.join(os.tmpdir(), "bks-git-bare-"));
+      const peerDir = fs.mkdtempSync(path.join(os.tmpdir(), "bks-git-peer-"));
+      try {
+        removeOrigin();
+        git(os.tmpdir(), "init", "--bare", "--initial-branch=main", bareDir);
+        git(repoDir, "remote", "add", "origin", bareDir);
+
+        await svc.writeFile("base.sql", "select 0;");
+        expect((await svc.push()).ok).toBe(true);
+
+        // Create 1 remote commit via a peer clone and fetch it
+        git(os.tmpdir(), "clone", "-b", "main", bareDir, peerDir);
+        git(peerDir, "config", "user.name", "Peer");
+        git(peerDir, "config", "user.email", "peer@localhost");
+        git(peerDir, "config", "commit.gpgsign", "false");
+        fs.writeFileSync(path.join(peerDir, "remote.sql"), "select 99;");
+        git(peerDir, "add", "remote.sql");
+        git(peerDir, "commit", "-m", "Remote commit");
+        git(peerDir, "push", "origin", "main");
+        git(repoDir, "fetch", "origin");
+
+        // Create 2 local commits not yet pushed
+        await svc.writeFile("local-1.sql", "select 1;");
+        await svc.writeFile("local-2.sql", "select 2;");
+
+        const status = await svc.status();
+        expect(status.ahead).toBe(2);
+        expect(status.behind).toBe(1);
+      } finally {
+        removeOrigin();
+        fs.rmSync(bareDir, { recursive: true, force: true });
+        fs.rmSync(peerDir, { recursive: true, force: true });
+      }
+    });
+
     it("push failure is reported, not thrown", async () => {
       removeOrigin();
       git(repoDir, "remote", "add", "origin", "/nonexistent/remote/path.git");

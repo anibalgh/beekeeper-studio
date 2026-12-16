@@ -372,9 +372,10 @@ export class GitWorkspaceService {
         ["rev-list", "--count", "--left-right", "@{upstream}...HEAD"],
         { allowFailure: true }
       );
-      const [a, b] = counts.trim().split("\t");
-      ahead = parseInt(a ?? "0", 10) || 0;
-      behind = parseInt(b ?? "0", 10) || 0;
+      // `rev-list --left-right @{upstream}...HEAD` outputs "<behind>\t<ahead>"
+      const [behindStr, aheadStr] = counts.trim().split("\t");
+      behind = parseInt(behindStr ?? "0", 10) || 0;
+      ahead = parseInt(aheadStr ?? "0", 10) || 0;
       return { branch, ahead, behind, dirty };
     });
   }

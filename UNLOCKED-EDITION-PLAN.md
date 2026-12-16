@@ -35,6 +35,8 @@ Plan operativo tarea por tarea para que un build propio funcione al 100% con las
 - [x] Sección 7 — Multi-repo git workspaces (2026-12-16): completa (T7.1–T7.6). Módulo Vuex multi-repo (openOrder/repos/activeRepoPath, repoPath explícito), identidad de pestaña (gitRepoPath, gitPath), selector de repo + estado de árbol por repo, persistencia entre sesiones con poda de paths muertos; suite 4150 passed, e2e git y unlocked-check verdes
 - [x] Sección 8 — macOS en CI: **bloqueado por el plan del repo** (run 49822593556: pata macOS cancelled en cola ~16 min y job `release` skipped como consecuencia); pata revertida; documentado en workflow + README EN/ES; requiere runner self-hosted para reabrir
 - [x] Sección 9 — Firma Windows: wiring preparado (passthrough `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` en ambos workflows); se activará sola con certificado comprado (T9.2 futuro)
+- [ ] Sección 10 — Correcciones y deuda técnica (T10.1–T10.4): `ahead`/`behind` invertidos en `GitWorkspaceService`, fallback real de autor git, guard `repoPath` en `TabQueryEditor`, `LC_ALL=en_US.UTF-8` en `test:unit` + script `typecheck`
+- [ ] Sección 11 — Mejoras funcionales y UX en Git Workspaces (T11.1–T11.4): `fetch`/`pull` desde servicio y UI, crear/eliminar grupos desde el árbol, mensaje de commit opcional/editable + cierre/aviso de tabs al cerrar repo, refresh on-focus
 
 ---
 
@@ -229,6 +231,79 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 - [x] T9.1 Passthrough de secretos en el step de Windows de `publicar-release.yml` y `studio-build-non-production.yml` + nota en README EN/ES. Verificación: YAML parsea y el próximo run publicar sigue produciendo el instalador sin firmar (secretos vacíos no rompen nada). Commit sin palabra gatillante. — *2026-12-16: wiring en ambos workflows (env `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` desde secretos del repo; vacíos = build sin firmar, comportamiento actual); YAML parsea; nota README EN/ES; prueba a nivel de run queda para el próximo commit publicar*
 - T9.2 (futuro, requiere certificado comprado): agregar secretos al repo, validar exe firmado (signtool / observador de Windows), documentar rotación de certificado.
 
+---
+
+## Sección 10 — Correcciones y deuda técnica
+
+### [x] T10.1 Corregir `ahead`/`behind` invertidos en `GitWorkspaceService.status()`
+- **Archivo**: `apps/studio/src/backend/lib/git/GitWorkspaceService.ts` (+ `GitWorkspaceService.spec.ts`).
+- **Problema**: `git rev-list --count --left-right @{upstream}...HEAD` emite `<behind>\t<ahead>`, pero el parser asigna la primera columna a `ahead` y la segunda a `behind`.
+- **Pasos**:
+  1. Invertir la asignación: `const [behindStr, aheadStr] = counts.trim().split("\t")`.
+  2. Agregar spec con repo + bare remote divergido (ej. 2 commits locales sin push, 1 commit remoto sin pull) verificando `ahead === 2` y `behind === 1`.
+- **Verificación**: `cd apps/studio && pnpm test:unit tests/vitest/unit/backend/lib/git/GitWorkspaceService.spec.ts`.
+- **Commit**: `plan(T10.1): fix swapped ahead/behind counts in GitWorkspaceService.status`.
+
+### T10.2 Fallback real de autor git en `GitWorkspaceService.commit()`
+- **Archivo**: `apps/studio/src/backend/lib/git/GitWorkspaceService.ts` (+ `GitWorkspaceService.spec.ts`).
+- **Problema**: el constructor fija `DEFAULT_USER_NAME`/`DEFAULT_USER_EMAIL` y `commit()` pasa `-c user.name=... -c user.email=...` siempre, sobrescribiendo la identidad configurada del usuario en `.git/config` o `~/.gitconfig`.
+- **Pasos**:
+  1. Si `options.userName`/`options.userEmail` vienen explícitos, usarlos. Si no, consultar `git config user.name` / `git config user.email` (con `allowFailure: true`) y solo pasar `-c` con los defaults cuando falten.
+  2. Agregar specs: repo con `user.name`/`user.email` locales conserva su autor en el commit; repo sin config usa el fallback `"Beekeeper Studio"`.
+- **Verificación**: `cd apps/studio && pnpm test:unit tests/vitest/unit/backend/lib/git/GitWorkspaceService.spec.ts`.
+- **Commit**: `plan(T10.2): respect repo/global git user config before falling back to default author`.
+
+### T10.3 Guard completo `(repoPath, relPath)` en `TabQueryEditor.loadGitFile()` + locale en `test:unit` + `typecheck`
+- **Archivos**: `apps/studio/src/components/TabQueryEditor.vue`, `apps/studio/package.json`, `package.json`.
+- **Pasos**:
+  1. En `loadGitFile()`, capturar `const repoPath = this.gitRepoPath` antes del `await` y validar `if (this.gitRepoPath !== repoPath || this.gitFilePath !== relPath) return`.
+  2. En `apps/studio/package.json`, fijar `LC_ALL=en_US.UTF-8` (vía `cross-env`) en `test:unit` para eliminar los 4 fallos pre-existentes de `TableLength.spec` bajo locales como `es_CR.utf8`.
+  3. Agregar script `typecheck` (`tsc --noEmit`) en `apps/studio/package.json` y raíz (`pnpm all:typecheck` o `pnpm typecheck`) y verificar estado actual.
+- **Verificación**: `pnpm test:unit` (0 fallos de locale) y `pnpm all:lint`.
+- **Commit**: `plan(T10.3): guard gitRepoPath on tab load, pin test:unit locale, and add typecheck script`.
+
+### T10.4 Limpieza gradual de getters/módulos cloud residuales (opcional)
+- **Archivos**: `apps/studio/src/store/index.ts`, `apps/studio/src/store/modules/CredentialsModule.ts`, referencias a `isCloud` / `cloudClient` fuera de `lib/cloud/`.
+- **Pasos**: auditar usos vivos de `isCloud` / `cloudClient` / `canAccessCloudWorkspaces`; simplificar los que ya sean código muerto sin romper migraciones de `appdb`.
+- **Verificación**: `pnpm test:unit`, `pnpm all:lint`, `bin/check-for-src-commercial.sh`, `scripts/unlocked-edition-check.mjs`.
+- **Commit**: `plan(T10.4): decouple remaining dead cloud getters from active UI/store`.
+
+---
+
+## Sección 11 — Mejoras funcionales y UX en Git Workspaces
+
+### T11.1 `fetch()` y `pull()` en `GitWorkspaceService`, IPC, Vuex y UI
+- **Archivos**: `GitWorkspaceService.ts`, `gitWorkspaceHandlers.ts`, `GitWorkspacesModule.ts`, `GitWorkspaceTree.vue` (+ specs).
+- **Diseño**:
+  - `fetch(repoPath)` actualiza refs remotas (`git fetch --prune`) y refresca `status` (para que `↓ behind` refleje commits remotos reales).
+  - `pull(repoPath)` ejecuta `git pull --ff-only` (seguro: sin merge commits automáticos ni conflictos silenciosos; si diverge, devuelve error claro para resolverlo fuera o en terminal), luego refresca árbol y status.
+  - UI: botón `cloud_download` ("Pull from origin") cuando `remote` existe (resaltado o con tooltip cuando `behind > 0`), más acción de refresh que opcionalmente haga `fetch`.
+- **Verificación**: specs de servicio (pull ff-only, pull divergido falla limpio, fetch actualiza `behind`), módulo y componente; e2e git con bare remote.
+- **Commit**: `plan(T11.1): add fetch and fast-forward pull support to git workspaces`.
+
+### T11.2 Gestión de grupos en `GitWorkspaceTree`: crear carpeta/grupo y eliminar grupo
+- **Archivos**: `GitWorkspaceService.ts`, `gitWorkspaceHandlers.ts`, `GitWorkspacesModule.ts`, `GitWorkspaceTree.vue` (+ specs).
+- **Diseño**:
+  - `createGroup(relDir)`: crea el directorio en disco (`fs.mkdirSync(..., { recursive: true })`); git no trackea carpetas vacías, así que aparece inmediatamente en el árbol y se commitea al crear el primer archivo dentro.
+  - `deleteGroup(relDir, message?)`: si contiene archivos trackeados, `git rm -rf -- <relDir>` + commit (`Delete group <relDir>`); si solo tiene contenido no trackeado o está vacío, elimina en disco sin commit. Confirmación en UI antes de borrar grupos no vacíos.
+  - UI: botón/acción "New group" en el heading y en menú contexto de grupo, más "Delete group" en menú contexto.
+- **Verificación**: specs servicio + componente + extensión de `scripts/git-workspaces-e2e.mjs`.
+- **Commit**: `plan(T11.2): support creating and deleting groups in git workspace tree`.
+
+### T11.3 Mensaje de commit opcional en UI y manejo de pestañas al cerrar repo
+- **Archivos**: `GitWorkspaceTree.vue`, `TabQueryEditor.vue`, `CoreTabs.vue` (+ specs).
+- **Diseño**:
+  - Permitir especificar mensaje de commit personalizado al guardar/crear (o mantener default rápido con opción "Commit with message…" / input discreto).
+  - Al cerrar un repo desde `GitWorkspaceTree` (`closeRepo`), si hay pestañas `gitRepoPath === repoPath` abiertas: mostrar confirmación si alguna está dirty o cerrarlas/advertir de forma explícita en lugar de fallar recién al intentar guardar.
+- **Verificación**: specs de componente/tabs + verificación headless.
+- **Commit**: `plan(T11.3): optional commit message and clean tab handling on repo close`.
+
+### T11.4 Auto-refresh de árbol y status al enfocar la ventana
+- **Archivos**: `GitWorkspaceTree.vue` / `App.vue` / `GitWorkspacesModule.ts` (+ specs).
+- **Diseño**: al dispararse `window` `focus` (con debounce/throttle, ej. ≥2s) mientras hay repos abiertos y la pestaña git está activa (o para el repo activo), despachar `refreshStatus` + `refreshTree` para reflejar cambios hechos externamente en terminal/editor sin pulsar *Refresh* manual.
+- **Verificación**: spec unitario con evento `focus` + prueba manual/headless modificando un archivo en disco.
+- **Commit**: `plan(T11.4): refresh active git workspace status and tree on window focus`.
+
 ## Registro de ejecución
 
 | Fecha | Tarea | Commit | Notas |
@@ -272,5 +347,6 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T7.6 | 8d70bbe15 | Verificación final: unit 4150 passed (4 pre-existentes locale TableLength); guards 5/5; lint 0 errores; e2e git verde; unlocked-check 9/9; Sección 7 completa |
 | 2026-12-16 | T9.1 | 1655b24e7 | Wiring firma Windows: passthrough WIN_CSC_LINK/WIN_CSC_KEY_PASSWORD en publicar-release.yml y studio-build-non-production.yml; README EN/ES |
 | 2026-12-16 | T8.1/T8.2 | 6600fa998 | macOS en CI bloqueado: run 49822593556 demostró runners macOS inexistentes para el plan del repo (cancelled en cola ~16 min; job release skipped → pipeline sin release); pata macos revertida, hallazgo documentado en workflow + READMEs; Sección 8 cerrada como diferida (requiere runner self-hosted). Verificación: run publicar 49827109956 success → release publicar-6600fa9 (4 assets win+linux); build non-production del sha también success |
+| 2026-12-16 | T10.1 | (este commit) | `ahead`/`behind` invertidos en `GitWorkspaceService.status()` corregidos; spec con remoto divergido (26/26 verdes) |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
