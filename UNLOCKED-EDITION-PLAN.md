@@ -355,6 +355,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T11.1 | ecdc4df88 | `fetch()` y `pull()` (`--ff-only`) en servicio, handlers IPC, módulo Vuex y `GitWorkspaceTree.vue`; 77/77 specs git verdes |
 | 2026-12-16 | T11.2 | 1d8370192 | `createGroup()` y `deleteGroup()` en servicio, handlers IPC, Vuex y `GitWorkspaceTree.vue` (botón + menú contexto + poda de subtree); 80/80 specs git verdes |
 | 2026-12-16 | T11.3 | 616e5507c | Modal de mensaje de commit opcional en `TabQueryEditor.vue` (`saveGitFile(message?)`) + cierre de tabs vinculadas vía `AppEvent.closeGitRepoTabs` en `CoreTabs.vue`; 41/41 specs verdes |
-| 2026-12-16 | T11.4 | (este commit) | Auto-refresh de status/árbol con throttle (2s) al enfocar la ventana (`focus`) en `GitWorkspaceTree.vue`; 82/82 specs git verdes |
+| 2026-12-16 | T11.4 | 4fe76262c | Auto-refresh de status/árbol con throttle (2s) al enfocar la ventana (`focus`) en `GitWorkspaceTree.vue`; 82/82 specs git verdes |
+| 2026-12-16 | post-plan | (este commit) | Verificación completa Secciones 10–11: `test:unit` 4165+213 (0 fallos), `all:lint` 0 errores, guards 5/5, `pnpm build` OK, `unlocked-edition-check` 9/9, `git-workspaces-e2e` verde; trigger release `publicar` |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).
