@@ -356,7 +356,9 @@ export default Vue.extend({
 
     async closeRepo() {
       if (!this.repoPath) return
-      await this.$store.dispatch('gitWorkspaces/close', { repoPath: this.repoPath })
+      const closing = this.repoPath
+      await this.$store.dispatch('gitWorkspaces/close', { repoPath: closing })
+      this.$root.$emit(AppEvent.closeGitRepoTabs, closing)
     },
 
     async refresh() {

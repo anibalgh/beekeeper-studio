@@ -291,7 +291,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 - **Verificación**: specs servicio + componente + extensión de `scripts/git-workspaces-e2e.mjs`.
 - **Commit**: `plan(T11.2): support creating and deleting groups in git workspace tree`.
 
-### T11.3 Mensaje de commit opcional en UI y manejo de pestañas al cerrar repo
+### [x] T11.3 Mensaje de commit opcional en UI y manejo de pestañas al cerrar repo
 - **Archivos**: `GitWorkspaceTree.vue`, `TabQueryEditor.vue`, `CoreTabs.vue` (+ specs).
 - **Diseño**:
   - Permitir especificar mensaje de commit personalizado al guardar/crear (o mantener default rápido con opción "Commit with message…" / input discreto).
@@ -353,6 +353,7 @@ El fork no tiene certificado comprado: la firma no se puede verificar end-to-end
 | 2026-12-16 | T10.3 | 396ec4b2e | `TabQueryEditor.loadGitFile()` valida `gitRepoPath` + `gitFilePath`; `test:unit` fija `LC_ALL=en_US.UTF-8` (`TableLength.spec` 8/8); scripts `typecheck`/`all:typecheck` agregados; `all:lint` 0 errores |
 | 2026-12-16 | T10.4 | dbff8c4e1 | Auditoría de getters cloud residuales: sin callers vivos en UI; plumbing intacto |
 | 2026-12-16 | T11.1 | ecdc4df88 | `fetch()` y `pull()` (`--ff-only`) en servicio, handlers IPC, módulo Vuex y `GitWorkspaceTree.vue`; 77/77 specs git verdes |
-| 2026-12-16 | T11.2 | (este commit) | `createGroup()` y `deleteGroup()` en servicio, handlers IPC, Vuex y `GitWorkspaceTree.vue` (botón + menú contexto + poda de subtree); 80/80 specs git verdes |
+| 2026-12-16 | T11.2 | 1d8370192 | `createGroup()` y `deleteGroup()` en servicio, handlers IPC, Vuex y `GitWorkspaceTree.vue` (botón + menú contexto + poda de subtree); 80/80 specs git verdes |
+| 2026-12-16 | T11.3 | (este commit) | Modal de mensaje de commit opcional en `TabQueryEditor.vue` (`saveGitFile(message?)`) + cierre de tabs vinculadas vía `AppEvent.closeGitRepoTabs` en `CoreTabs.vue`; 41/41 specs verdes |
 
 Convención de push: push a `origin` tras cada commit (barato, sobrevive sesiones perdidas).

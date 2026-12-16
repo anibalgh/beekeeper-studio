@@ -536,6 +536,7 @@ export default Vue.extend({
         { event: 'loadRoutineCreate', handler: this.loadRoutineCreate },
         { event: 'favoriteClick', handler: this.favoriteClick },
         { event: AppEvent.openGitFile, handler: this.openGitFile },
+        { event: AppEvent.closeGitRepoTabs, handler: this.closeGitRepoTabs },
         { event: 'exportTable', handler: this.openExportModal },
         { event: AppEvent.toggleHideEntity, handler: this.toggleHideEntity },
         { event: AppEvent.toggleHideSchema, handler: this.toggleHideSchema },
@@ -1346,6 +1347,12 @@ export default Vue.extend({
         await this.$store.dispatch('tabs/setActive', existing)
       } else {
         await this.addTab(tab)
+      }
+    },
+    async closeGitRepoTabs(repoPath: string) {
+      const matching = this.tabItems.filter((t) => (t.context as any)?.gitRepoPath === repoPath)
+      for (const tab of matching) {
+        await this.close(tab)
       }
     },
     async createQueryFromItem(item) {

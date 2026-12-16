@@ -249,6 +249,16 @@
             Save
           </x-button>
 
+          <x-button
+            v-if="gitFilePath"
+            @click.prevent="openGitCommitModal"
+            class="btn btn-flat btn-small"
+            title="Save with commit message…"
+            :disabled="readOnly"
+          >
+            <i class="material-icons">comment</i>
+          </x-button>
+
           <x-buttons class="" v-tooltip="runButtonTooltip">
             <x-button
               class="btn btn-primary btn-small"
@@ -522,6 +532,51 @@
           </div>
         </form>
       </modal>
+
+      <modal
+        class="vue-dialog beekeeper-modal"
+        :name="`git-commit-modal-${tab.id}`"
+        @closed="selectEditor"
+        height="auto"
+        :scrollable="true"
+      >
+        <form
+          v-kbd-trap="true"
+          @submit.prevent="submitGitCommitModal"
+        >
+          <div class="dialog-content">
+            <div class="dialog-c-title">
+              Commit Message
+            </div>
+            <div class="modal-form">
+              <div class="form-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  v-model="gitCommitMessage"
+                  :placeholder="`Update ${gitFilePath || ''}`"
+                  autofocus
+                >
+              </div>
+            </div>
+          </div>
+          <div class="vue-dialog-buttons">
+            <button
+              class="btn btn-flat"
+              type="button"
+              @click.prevent="$modal.hide(`git-commit-modal-${tab.id}`)"
+            >
+              Cancel
+            </button>
+            <button
+              class="btn btn-primary"
+              type="submit"
+            >
+              Save &amp; Commit
+            </button>
+          </div>
+        </form>
+      </modal>
     </portal>
 
     <!-- Parameter modal -->
@@ -656,6 +711,7 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
         runningType: 'current',
         selectedResult: 0,
         unsavedText: editorDefault,
+        gitCommitMessage: '',
         editor: {
           height: 100,
           selection: null,
@@ -1588,19 +1644,30 @@ import { KeybindingPath } from '@/common/bksConfig/BksConfigProvider'
         }
       },
       /** Write the editor text back to the repo file and commit it. */
-      async saveGitFile() {
+      async saveGitFile(message?: string) {
         const relPath = this.gitFilePath
+        const commitMsg = typeof message === 'string' && message.trim() ? message.trim() : undefined
         try {
           await this.$store.dispatch('gitWorkspaces/writeFile', {
             repoPath: this.gitRepoPath,
             relPath,
             content: this.unsavedText,
+            message: commitMsg,
           })
           this.originalText = this.unsavedText
           this.$noty.success(`Saved ${relPath}`)
         } catch (ex: any) {
           this.$noty.error(ex?.message ?? String(ex))
         }
+      },
+      openGitCommitModal() {
+        this.gitCommitMessage = ''
+        this.$modal.show(`git-commit-modal-${this.tab.id}`)
+      },
+      async submitGitCommitModal() {
+        const msg = this.gitCommitMessage
+        this.$modal.hide(`git-commit-modal-${this.tab.id}`)
+        await this.saveGitFile(msg)
       },
       async saveQuery() {
         if (this.remoteDeleted) return

@@ -485,5 +485,24 @@ describe("GitWorkspaceTree.vue", () => {
       expect(wrapper.vm.expandedDirs).toEqual([]);
       expect(wrapper.vm.selectedFile).toBeNull();
     });
+
+    it("closeRepo emits closeGitRepoTabs with the closed repoPath", async () => {
+      responses({
+        "gitWorkspace/open": OPEN_INFO,
+        "gitWorkspace/listTree": { groups: [], files: [] },
+        "gitWorkspace/status": { branch: "main", ahead: 0, behind: 0, dirty: [] },
+        "gitWorkspace/close": undefined,
+      });
+      const wrapper = mountTree();
+      const emitted: string[] = [];
+      wrapper.vm.$root.$on(AppEvent.closeGitRepoTabs, (p: string) => emitted.push(p));
+
+      pickDir.mockReturnValue([OPEN_INFO.repoPath]);
+      await wrapper.vm.openExisting();
+      await Vue.nextTick();
+
+      await wrapper.vm.closeRepo();
+      expect(emitted).toEqual([OPEN_INFO.repoPath]);
+    });
   });
 });

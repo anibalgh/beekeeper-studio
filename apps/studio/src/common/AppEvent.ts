@@ -12,6 +12,8 @@ export enum AppEvent {
   newCustomTab = 'nct',
   /** Open a file from the active git-backed workspace. Argument is the repo-relative path. */
   openGitFile = 'openGitFile',
+  /** Close all open tabs backed by a git repository when that repository is closed. */
+  closeGitRepoTabs = 'closeGitRepoTabs',
   closeTab = 'ct',
   closeAllTabs = 'close_all_tabs',
   reconnect = 'rc',
